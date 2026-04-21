@@ -1,0 +1,146 @@
+---
+title: "Socket Commands: QUIT, LOGOUT, SESSION, SOCKSET, output"
+description: "Reference for SharpMUSH socket-level commands including QUIT, LOGOUT, SESSION, SOCKSET, OUTPUTPREFIX, and OUTPUTSUFFIX with syntax and option tables."
+---
+
+Socket commands operate at the connection level rather than the game level. They can only be issued by a connected player through their client and affect only the specific connection they are sent on. Running them from within object code or as a disconnected player is meaningless. The full list of socket commands is: `IDLE`, `INFO`, `LOGOUT`, `OUTPUTPREFIX`, `OUTPUTSUFFIX`, `PROMPT_NEWLINES`, `QUIT`, `SCREENWIDTH`, `SCREENHEIGHT`, `SOCKSET`, and `MSSP-REQUEST`. In addition, the commands `cd`, `ch`, `cv`, `connect`, `create`, and `register` are only available at the login screen. `WHO` is also available at the login screen, but is a separate command from the in-game `WHO`.
+
+<AccordionGroup>
+  <Accordion title="QUIT — disconnect from the game">
+    **Syntax**
+
+    ```mush
+    QUIT
+    ```
+
+    Logs you out of your character and closes the connection to the game entirely. Must be typed in all capitals.
+
+    **Example**
+
+    ```mush
+    QUIT
+    ```
+
+    <Warning>
+      `QUIT` terminates the connection. If you want to switch characters without disconnecting, use `LOGOUT` instead.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="LOGOUT — return to the login screen">
+    **Syntax**
+
+    ```mush
+    LOGOUT
+    ```
+
+    Disconnects you from your current character and returns you to the opening welcome screen, leaving the underlying network connection open. This is useful when you want to log in as a different character without fully disconnecting. Unlike most commands, `LOGOUT` is case-sensitive and must be typed in all capitals.
+
+    **Example**
+
+    ```mush
+    LOGOUT
+    ```
+  </Accordion>
+
+  <Accordion title="SESSION — show per-connection byte statistics">
+    **Syntax**
+
+    ```mush
+    SESSION [<pattern>]
+    ```
+
+    Displays the same output as the admin-level `WHO` command, but replaces the hostname column with byte counts for each connection: bytes sent to the client, bytes received from the client, and bytes currently pending.
+
+    If `<pattern>` is given, only players whose names begin with `<pattern>` are shown. Wildcard patterns match against player names and aliases.
+
+    **Example**
+
+    ```mush
+    SESSION
+    ```
+
+    ```mush
+    SESSION Air*
+    ```
+  </Accordion>
+
+  <Accordion title="SOCKSET / @sockset — query or set socket options">
+    **Syntax**
+
+    ```mush
+    SOCKSET [<option>=<value>]
+    @sockset [<descriptor>][=<option>, <value>[, ..., <optionN>, <valueN>]]
+    ```
+
+    `SOCKSET` queries or sets options for your current connection. With no arguments it displays all current socket option values. With an `<option>=<value>` pair it sets that option.
+
+    `@sockset` is the in-game equivalent, allowing Wizards to target a specific `<descriptor>` and set multiple options at once. For a player, `<descriptor>` defaults to your least-idle connection; for non-players it has no default.
+
+    **Options**
+
+    | Option | Description |
+    |---|---|
+    | `colorstyle` | Controls ANSI color handling for this connection |
+    | `outputprefix` | Same as the `OUTPUTPREFIX` socket command |
+    | `outputsuffix` | Same as the `OUTPUTSUFFIX` socket command |
+    | `pueblo` | Enables Pueblo mode; accepts `md5=<checksum>` to set the Pueblo checksum. Empty value disables Pueblo mode |
+    | `telnet` | `yes` or `no` to enable or disable Telnet negotiation |
+    | `width` | Sets the value returned by `width()`, same as `SCREENWIDTH` |
+    | `height` | Sets the value returned by `height()`, same as `SCREENHEIGHT` |
+    | `terminaltype` | Your terminal type, used by `terminfo()` |
+    | `prompt_newlines` | Whether a newline follows prompts from `@prompt`, same as `PROMPT_NEWLINES` |
+    | `stripaccents` | Strip accents for this connection; set automatically on connections negotiating `[US-]ASCII` charset |
+    | `noquota` | Input command quota is set to maximum on every refresh tick; Wizard-only |
+
+    **Examples**
+
+    ```mush
+    SOCKSET
+    ```
+
+    ```mush
+    SOCKSET width=132
+    ```
+
+    ```mush
+    @sockset =colorstyle, xterm256, width, 80
+    ```
+
+    <Warning>
+      Changing `telnet` or `pueblo` may cause your client to misparse or fail to render output. Only modify these if you understand the implications.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="OUTPUTPREFIX / OUTPUTSUFFIX — wrap command output with delimiter strings">
+    **Syntax**
+
+    ```mush
+    OUTPUTPREFIX <string>
+    OUTPUTSUFFIX <string>
+    ```
+
+    Sets a string that is printed before (`OUTPUTPREFIX`) or after (`OUTPUTSUFFIX`) the output of every command you initiate. These delimiters are primarily used by bots and automated clients to reliably identify the boundaries of server output in response to a given command.
+
+    **Examples**
+
+    ```mush
+    OUTPUTPREFIX >>>
+    ```
+
+    ```mush
+    OUTPUTSUFFIX <<<
+    ```
+
+    After setting both, any command output will appear wrapped:
+
+    ```text
+    >>>
+    Bob waves.
+    <<<
+    ```
+
+    <Tip>
+      These options can also be set and queried through `SOCKSET outputprefix` and `SOCKSET outputsuffix`, which is convenient when you want to change multiple socket options at the same time.
+    </Tip>
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,240 @@
+---
+title: "JSON Functions in SharpMUSH Softcode"
+description: "Reference for SharpMUSH JSON functions: build, query, iterate, and modify JSON objects for use with GMCP, WebSocket, and softcode data structures."
+---
+
+JSON functions let you construct valid JSON values from softcode, interrogate their structure, iterate over their elements, and produce modified copies. They are primarily useful for sending structured data over GMCP or WebSocket connections with `oob()`, and for storing and manipulating complex data in attributes.
+
+## Building JSON
+
+<AccordionGroup>
+  <Accordion title="json()">
+    **Syntax**
+    ```mush
+    json(<type>[, <data>[, ..., <dataN>]])
+    ```
+
+    **Description**
+
+    Encodes `<data>` as a valid JSON value. `<type>` determines how the remaining arguments are interpreted. Returns a string beginning with `#-1` if any error occurs.
+
+    | `<type>` | `<data>` |
+    |---|---|
+    | `null` | no argument |
+    | `boolean` | `true`, `1`, `false`, or `0` |
+    | `string` | any string, including empty |
+    | `number` | a valid number |
+    | `array` | zero or more args, each themselves valid JSON |
+    | `object` | zero or more key/value pairs; key is a plain string, value is valid JSON |
+
+    When building `array` or `object` values, nest additional `json()` calls to produce the element values.
+
+    **Examples**
+    ```mush
+    think json(string, Hello World)
+    ```
+    ```json
+    "Hello World"
+    ```
+    ```mush
+    think json(number, 42)
+    ```
+    ```json
+    42
+    ```
+    ```mush
+    think json(array, json(number,1), json(number,2), json(string,three))
+    ```
+    ```json
+    [1,2,"three"]
+    ```
+    ```mush
+    think json(object, name, json(string,Alice), age, json(number,30))
+    ```
+    ```json
+    {"name":"Alice","age":30}
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Querying JSON
+
+<AccordionGroup>
+  <Accordion title="json_query()">
+    **Syntax**
+    ```mush
+    json_query(<json>[, <action>[, <arg>, ...<argN>]])
+    ```
+
+    **Description**
+
+    Returns information about a JSON value. `<json>` must be a valid JSON string. The default action when none is given is `type`.
+
+    | `<action>` | Returns |
+    |---|---|
+    | `type` | One of `string`, `number`, `boolean`, `null`, `array`, or `object` |
+    | `size` | `0` for null; `1` for string/number/boolean; element count for arrays; key count for objects |
+    | `exists` | `1` if the path `<arg>...` resolves to a value in an array or object; `0` if not; `#-1` for other types |
+    | `get` | The JSON element at the path `<arg>...` (integer index for arrays, key name for objects); empty string if not found; `#-1` for non-container types |
+    | `extract` | Like `get`, but takes a single combined path string (see JSON Paths below); booleans returned as `0`/`1`; strings are unquoted |
+    | `unescape` | For JSON strings only: returns the raw unescaped value |
+
+    **Examples**
+    ```mush
+    think json_query(json(array,json(number,1),json(number,2)), type)
+    ```
+    ```text
+    array
+    ```
+    ```mush
+    think json_query(json(array,json(number,1),json(number,2)), size)
+    ```
+    ```text
+    2
+    ```
+    ```mush
+    think json_query(json(object,name,json(string,Bob)), get, name)
+    ```
+    ```text
+    "Bob"
+    ```
+    ```mush
+    think json_query(json(object,name,json(string,Bob)), extract, $.name)
+    ```
+    ```text
+    Bob
+    ```
+  </Accordion>
+
+  <Accordion title="isjson()">
+    **Syntax**
+    ```mush
+    isjson(<text>)
+    ```
+
+    **Description**
+
+    Returns `1` if `<text>` is valid JSON, `0` otherwise. Useful for validating user-supplied input before passing it to other JSON functions.
+
+    **Examples**
+    ```mush
+    think isjson(1)
+    ```
+    ```text
+    1
+    ```
+    ```mush
+    think isjson(true)
+    ```
+    ```text
+    1
+    ```
+    ```mush
+    think isjson(unquoted)
+    ```
+    ```text
+    0
+    ```
+    ```mush
+    think isjson("quoted")
+    ```
+    ```text
+    1
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Iterating JSON
+
+<AccordionGroup>
+  <Accordion title="json_map()">
+    **Syntax**
+    ```mush
+    json_map([<object>/]<attribute>, <json>[, <osep>[, <arg>[, ..., <argN>]]])
+    ```
+
+    **Description**
+
+    Calls `<attribute>` once for each element in `<json>`, collecting the return values into a list separated by `<osep>` (default: space).
+
+    Inside the called attribute:
+
+    | Register | Value |
+    |---|---|
+    | `%0` | The type of the current element |
+    | `%1` | The value of the current element |
+    | `%2` | Array index (for arrays) or object key (for objects) |
+    | `%3`–`%N` | User-supplied `<arg>` values |
+
+    For scalar types (`null`, `boolean`, `string`, `number`), the attribute is called exactly once.
+
+    **Example**
+    ```mush
+    &SHOW_ELEM me=(%2) [%0]: %1
+    think json_map(me/SHOW_ELEM, json(array, json(string,a), json(number,2)), %r)
+    ```
+    ```text
+    (0) string: "a"
+    (1) number: 2
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Modifying JSON
+
+<AccordionGroup>
+  <Accordion title="json_mod()">
+    **Syntax**
+    ```mush
+    json_mod(<json>, <action>, <path>[, <json2>])
+    ```
+
+    **Description**
+
+    Returns a new JSON value derived from `<json>` by applying `<action>`. The original value is not modified. `<path>` uses JSON path syntax (see JSON Paths below).
+
+    | `<action>` | Behavior |
+    |---|---|
+    | `insert` | Adds `<json2>` at `<path>` if nothing currently exists there |
+    | `replace` | Replaces the existing value at `<path>` with `<json2>` |
+    | `set` | Adds or replaces `<json2>` at `<path>` |
+    | `patch` | Applies an RFC 7396 merge patch from `<path>` (must be valid JSON) |
+    | `remove` | Removes the element at `<path>` |
+    | `sort` | Sorts a JSON array based on the element at `<path>` |
+
+    **Examples**
+    ```mush
+    think json_mod(json(object,x,json(number,1)), set, $.y, json(number,2))
+    ```
+    ```json
+    {"x":1,"y":2}
+    ```
+    ```mush
+    think json_mod(json(array,json(number,3),json(number,1),json(number,2)), sort, $)
+    ```
+    ```json
+    [1,2,3]
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## JSON Paths
+
+<AccordionGroup>
+  <Accordion title="Path syntax">
+    **Description**
+
+    `json_mod()` and the `extract` action of `json_query()` accept a path string that identifies a location within a JSON structure. All paths start with `$` to represent the root value, followed by zero or more specifiers:
+
+    | Specifier | Meaning |
+    |---|---|
+    | `.FIELD` | The named field inside a JSON object |
+    | `[N]` | The Nth element of a JSON array (the brackets must be escaped in softcode) |
+
+    **Examples**
+
+    Path `$.name` — the `name` field of a top-level object.
+
+    Path `$.users\[0\].email` — the `email` field of the first element of a `users` array.
+  </Accordion>
+</AccordionGroup>

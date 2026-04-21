@@ -1,0 +1,657 @@
+---
+title: "List Functions Reference for SharpMUSH"
+description: "SharpMUSH list functions: iter, map, filter, fold, sort, grab, match, setunion, setdiff, revwords, shuffle, and more — with syntax and examples."
+---
+
+List functions operate on one or more delimited sequences of elements and return transformed lists or individual members. Most accept an optional `<delimiter>` argument specifying what separates elements; if none is provided, a space is used by default.
+
+## Iteration and Transformation
+
+<AccordionGroup>
+  <Accordion title="iter() / parse()">
+    **Syntax**
+    ```mush
+    iter(<list>, <pattern>[, <delimiter>[, <output separator>]])
+    ```
+
+    **Description**
+
+    For each word in `<list>`, `iter()` evaluates `<pattern>` once and returns a list of the results. Words in `<list>` are separated by `<delimiter>` (default: space). Words in the resulting list are separated by `<output separator>` (default: space).
+
+    Prior to each evaluation, every occurrence of `##` in `<pattern>` is replaced with the current word from `<list>`. Because this replacement occurs before evaluation, it cannot be used safely in nested `iter()`s or on untrusted input. Use the `%iX` substitution or the `itext()` function instead. The substitution `%iL` refers to the outermost iter of the current expression.
+
+    The string `#@` is replaced with the position of the current word in `<list>`. Like `##`, the replacement occurs before evaluation. Use `inum()` for nested `iter()`s.
+
+    If you nest `iter()`s, `##` and `#@` refer to the first/outermost `iter()`. The `ilev()` function returns the current nesting level.
+
+    `parse()` is an alias for `iter()`.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<list>` | The list of elements to iterate over |
+    | `<pattern>` | The expression to evaluate for each element; `##` is replaced with the current element, `#@` with its position |
+    | `<delimiter>` | Element separator in `<list>` (default: space) |
+    | `<output separator>` | Separator in the output list (default: space) |
+  </Accordion>
+
+  <Accordion title="map()">
+    **Syntax**
+    ```mush
+    map([<object>/]<attribute>, <list>[, <delim>[, <osep>]])
+    ```
+
+    **Description**
+
+    Works much like `iter()`. The given `<attribute>` is evaluated once for each element of `<list>`, with the current list element passed as `%0` and its position as `%1`. Elements are separated by `<delim>` (default: space) and results by `<osep>` (default: `<delim>`).
+
+    This is roughly equivalent to, but slightly more efficient than:
+    ```mush
+    iter(<list>, ulambda(<object>/<attribute>, %i0, inum(0)), <delim>, <osep>)
+    ```
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `[<object>/]<attribute>` | The attribute to evaluate for each element; `%0` is the element, `%1` is its position |
+    | `<list>` | The list of elements to map over |
+    | `<delim>` | Element separator (default: space) |
+    | `<osep>` | Output separator (default: `<delim>`) |
+
+    **Examples**
+    ```mush
+    &times_two me=mul(%0,2)
+    ```
+    ```text
+    > say map(times_two, 5 4 3 2 1)
+    You say, "10 8 6 4 2"
+
+    > say map(times_two,1;2;3;4;5,;)
+    You say, "2;4;6;8;10"
+    ```
+  </Accordion>
+
+  <Accordion title="filter() / filterbool()">
+    **Syntax**
+    ```mush
+    filter([<obj>/]<attr>, <list>[, <delimiter>[, <osep>[, ..., <argN>]]])
+    filterbool([<obj>/]<attr>, <list>[, <delimiter>[, <osep>[, ..., <argN>]]])
+    ```
+
+    **Description**
+
+    These functions return the elements of `<list>` for which a user-defined function evaluates to `1` (for `filter()`), or to a boolean true value (for `filterbool()`). The element being tested is passed to the user-defined function as `%0`. Up to 29 further `<arg>`s can be specified, available as `v(1)` through `v(30)`.
+
+    `<delimiter>` defaults to a space, and `<osep>` defaults to `<delimiter>`.
+
+    `filter(<obj>/<attr>, <list>)` is roughly equivalent to `squish(iter(<list>, switch(ufun(<obj>/<attr>, %i0),1,%i0,)))` though the `filter()` version is much more efficient.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `[<obj>/]<attr>` | User-defined function to test each element; element passed as `%0` |
+    | `<list>` | The list to filter |
+    | `<delimiter>` | Element separator (default: space) |
+    | `<osep>` | Output separator (default: `<delimiter>`) |
+    | `<argN>` | Additional arguments available as `v(1)` to `v(30)` |
+
+    **Example**
+    ```mush
+    &IS_ODD test=mod(%0,2)
+    say filter(test/is_odd, 1 2 3 4 5 6)
+    You say, "1 3 5"
+    ```
+  </Accordion>
+
+  <Accordion title="fold()">
+    **Syntax**
+    ```mush
+    fold([<obj>/]<attr>, <list>[, <base case>[, <delimiter>]])
+    ```
+
+    **Description**
+
+    "Folds" a list through the user-defined function at `<obj>/<attribute>`.
+
+    Without a `<base case>`: passes the first element as `%0` and the second as `%1` to the function, then uses the result as `%0` with the next (third) element as `%1`, repeating until all elements are consumed.
+
+    With a `<base case>`: passes it as `%0` and the first list element as `%1`, then proceeds as above.
+
+    The number of times `<attr>` has been called is passed as `%2`, starting from `0`.
+
+    Note that passing a `<delimiter>` requires also providing a `<base case>`.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `[<obj>/]<attr>` | User-defined function; receives `%0` (accumulator), `%1` (current element), `%2` (call count from 0) |
+    | `<list>` | The list to fold |
+    | `<base case>` | Initial accumulator value (optional) |
+    | `<delimiter>` | Element separator; requires `<base case>` to be present |
+  </Accordion>
+</AccordionGroup>
+
+## Accessing Elements
+
+<AccordionGroup>
+  <Accordion title="first()">
+    **Syntax**
+    ```mush
+    first(<list>[, <delimiter>])
+    ```
+
+    **Description**
+
+    Returns the first element of a list. Elements are separated by `<delimiter>` (default: space).
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<list>` | The input list |
+    | `<delimiter>` | Element separator (default: space) |
+  </Accordion>
+
+  <Accordion title="last()">
+    **Syntax**
+    ```mush
+    last(<list>[, <delimiter>])
+    ```
+
+    **Description**
+
+    Returns the last element of a list. Elements are separated by `<delimiter>` (default: space).
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<list>` | The input list |
+    | `<delimiter>` | Element separator (default: space) |
+  </Accordion>
+
+  <Accordion title="rest()">
+    **Syntax**
+    ```mush
+    rest(<list>[, <delimiter>])
+    ```
+
+    **Description**
+
+    Returns the list minus its first element.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<list>` | The input list |
+    | `<delimiter>` | Element separator (default: space) |
+  </Accordion>
+
+  <Accordion title="elements()">
+    **Syntax**
+    ```mush
+    elements(<list of words>, <list of numbers>[, <delim>[, <osep>]])
+    ```
+
+    **Description**
+
+    Returns the words in `<list of words>` at the positions specified by `<list of numbers>`. The words list is assumed to be space-separated unless a `<delim>` is given. If `<osep>` is given, matching words are separated by it; otherwise by `<delim>`.
+
+    Negative position numbers count backwards from the end: `-1` is the last word, `-2` the word before last, and so on.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<list of words>` | The list to extract elements from |
+    | `<list of numbers>` | Space-separated positions to extract (negative = from end) |
+    | `<delim>` | Element separator in `<list of words>` (default: space) |
+    | `<osep>` | Output separator (default: `<delim>`) |
+
+    **Examples**
+    ```mush
+    say elements(Foo Ack Beep Moo Zot,2 4)
+    You say "Ack Moo"
+    ```
+    ```text
+    > say elements(Foof|Ack|Beep|Moo,3 1,|)
+    You say "Beep|Foof"
+
+    > say elements(The last word is foo, -1)
+    You say "foo"
+    ```
+  </Accordion>
+
+  <Accordion title="element() / match() / matchall()">
+    **Syntax**
+    ```mush
+    match(<list>, <pattern>[, <delimiter>])
+    matchall(<list>, <pattern>[, <delimiter>[, <output separator>]])
+    ```
+
+    **Description**
+
+    `match()` returns the index of the first element of `<list>` matching the wildcard pattern `<pattern>`. The first word has index `1`; returns `0` if nothing matches. `element()` is an alias for `match()`.
+
+    `matchall()` returns the indexes of all matching elements as a list. Returns an empty string if no elements match.
+
+    In both cases, elements are separated by `<delimiter>` (default: space). Results of `matchall()` are separated by `<output separator>` (default: `<delimiter>`).
+
+    To get the matching elements rather than their indexes, use `grab()` or `graball()`.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<list>` | The list to search |
+    | `<pattern>` | Wildcard pattern to match against |
+    | `<delimiter>` | Element separator (default: space) |
+    | `<output separator>` | Separator for `matchall()` results (default: `<delimiter>`) |
+  </Accordion>
+</AccordionGroup>
+
+## Counting and Generating
+
+<AccordionGroup>
+  <Accordion title="words()">
+    **Syntax**
+    ```mush
+    words(<list>[, <delimiter>])
+    ```
+
+    **Description**
+
+    Returns the number of elements in `<list>`. Elements are separated by `<delimiter>` (default: space). When the delimiter is a space, empty elements are not counted.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<list>` | The list to count |
+    | `<delimiter>` | Element separator (default: space) |
+
+    **Examples**
+    ```mush
+    think words(1 2%b%b3, %b)
+    3
+    ```
+    ```text
+    > think words(1|2||3, |)
+    4
+    ```
+  </Accordion>
+
+  <Accordion title="lnum()">
+    **Syntax**
+    ```mush
+    lnum(<number>)
+    lnum(<start number>, <end number>[, <output separator>[, <step>]])
+    ```
+
+    **Description**
+
+    With one argument, returns a list of numbers from `0` to `<number - 1>`. Useful for creating loops.
+
+    With two arguments, numbers range from the first to the second argument (inclusive).
+
+    With three arguments, output is separated by the given separator.
+
+    A fourth argument sets the step size (default: `1`).
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<number>` | Upper bound (exclusive) when used with one argument |
+    | `<start number>` | Start of range (inclusive) |
+    | `<end number>` | End of range (inclusive) |
+    | `<output separator>` | Separator for output list (default: space) |
+    | `<step>` | Increment between values (default: `1`) |
+
+    **Examples**
+    ```mush
+    lnum(4)
+    ```
+    ```text
+    0 1 2 3
+    ```
+    ```mush
+    lnum(1,4)
+    ```
+    ```text
+    1 2 3 4
+    ```
+    ```mush
+    lnum(1,4,|)
+    ```
+    ```text
+    1|2|3|4
+    ```
+    ```mush
+    lnum(1,10,%b,2)
+    ```
+    ```text
+    1 3 5 7 9
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Searching and Matching
+
+<AccordionGroup>
+  <Accordion title="member()">
+    **Syntax**
+    ```mush
+    member(<list>, <word>[, <delimiter>])
+    ```
+
+    **Description**
+
+    Returns the position where `<word>` first occurs in `<list>`. Returns `0` if not found. Elements are separated by `<delimiter>` (default: space).
+
+    `member()` is case-sensitive and does not perform wildcard matching. Use `match()` for wildcard matching.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<list>` | The list to search |
+    | `<word>` | The exact word to find (case-sensitive) |
+    | `<delimiter>` | Element separator (default: space) |
+  </Accordion>
+
+  <Accordion title="grab() / regrab() / regrabi()">
+    **Syntax**
+    ```mush
+    grab(<list>, <pattern>[, <delimiter>])
+    regrab(<list>, <regexp>[, <delimiter>])
+    regrabi(<list>, <regexp>[, <delimiter>])
+    ```
+
+    **Description**
+
+    These functions return the first word in `<list>` that matches the pattern. `grab()` uses a wildcard pattern; `regrab()` and `regrabi()` use a regular expression. `regrabi()` is case-insensitive. `<delimiter>` defaults to a space.
+
+    This is a more efficient way to do:
+    ```mush
+    elements(<list>, match(<list>, <pattern>[, <delimiter>])[, <delimiter>])
+    ```
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<list>` | The list to search |
+    | `<pattern>` / `<regexp>` | Wildcard pattern or regular expression to match |
+    | `<delimiter>` | Element separator (default: space) |
+  </Accordion>
+
+  <Accordion title="graball() / regraball() / regraballi()">
+    **Syntax**
+    ```mush
+    graball(<list>, <pattern>[, <delim>[, <osep>]])
+    regraball(<list>, <regexp>[, <delim>[, <osep>]])
+    regraballi(<list>, <regexp>[, <delim>[, <osep>]])
+    ```
+
+    **Description**
+
+    Like `grab()` and `regrab()`/`regrabi()`, but return all matching words rather than just the first. Returns an empty string if nothing matches. `<delim>` defaults to a space; `<osep>` defaults to `<delim>`.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<list>` | The list to search |
+    | `<pattern>` / `<regexp>` | Wildcard pattern or regular expression |
+    | `<delim>` | Element separator (default: space) |
+    | `<osep>` | Output separator (default: `<delim>`) |
+
+    **Examples**
+    ```mush
+    say graball(This is a test of a test,test)
+    You say "test test"
+    say graball(This|is|testing|a|test,tes*,|)
+    You say "testing|test"
+    say regraball(This is testing a test,s$)
+    You say "This is"
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Sorting and Ordering
+
+<AccordionGroup>
+  <Accordion title="sort()">
+    **Syntax**
+    ```mush
+    sort(<list>[, <sort type>[, <delimiter>[, <osep>]]])
+    ```
+
+    **Description**
+
+    Sorts a list of words. Without a second argument, it auto-detects the sort type: numeric if all words are numbers, dbref-order if all are dbrefs, or lexicographic otherwise.
+
+    The `<sort type>` argument specifies the sort algorithm explicitly. The optional `<delimiter>` sets the input separator (default: space) and `<osep>` sets the output separator (default: `<delimiter>`).
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<list>` | The list to sort |
+    | `<sort type>` | Sort algorithm (see sorting reference) |
+    | `<delimiter>` | Element separator (default: space) |
+    | `<osep>` | Output separator (default: `<delimiter>`) |
+  </Accordion>
+
+  <Accordion title="sortby()">
+    **Syntax**
+    ```mush
+    sortby([<obj>/]<attrib>, <list>[, <delimiter>[, <output separator>]])
+    ```
+
+    **Description**
+
+    Sorts an arbitrary list using a user-defined comparator at `<obj>/<attrib>`. The comparator receives two elements as `%0` and `%1` and should return `0` (equal), a negative integer (`%0` less than `%1`), or a positive integer (`%0` greater than `%1`), similar to `comp()`.
+
+    **Warning:** The function invocation limit applies. If exceeded, the function fails silently. Keep list and function sizes reasonable.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `[<obj>/]<attrib>` | Comparator attribute; receives `%0` and `%1`, returns negative/zero/positive |
+    | `<list>` | The list to sort |
+    | `<delimiter>` | Element separator (default: space) |
+    | `<output separator>` | Output separator (default: `<delimiter>`) |
+
+    **Examples**
+    ```mush
+    &ALPHASORT test=comp(%0,%1)
+    say sortby(test/ALPHASORT,foo bar baz)
+    You say, "bar baz foo"
+    ```
+    ```text
+    &NAMESORT me=comp(name(%0),name(%1))
+    say sortby(NAMESORT,#1 #2 #3)
+    You say, "#2 #3 #1"
+    ```
+  </Accordion>
+
+  <Accordion title="revwords()">
+    **Syntax**
+    ```mush
+    revwords(<list>[, <delimiter>[, <output separator>]])
+    ```
+
+    **Description**
+
+    Reverses the order of words in a list. Elements are separated by `<delimiter>` (default: space). Elements in the reversed list are separated by `<output separator>` (default: `<delimiter>`).
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<list>` | The list to reverse |
+    | `<delimiter>` | Element separator (default: space) |
+    | `<output separator>` | Output separator (default: `<delimiter>`) |
+
+    **Example**
+    ```mush
+    say revwords(foo bar baz eep)
+    You say, "eep baz bar foo"
+    ```
+  </Accordion>
+
+  <Accordion title="unique()">
+    **Syntax**
+    ```mush
+    unique(<list>[, <sort type>[, <delim>[, <osep>]]])
+    ```
+
+    **Description**
+
+    Returns a copy of `<list>` with consecutive duplicate items removed. Does not sort the list. The optional `<sort type>` describes the type of data; if omitted, elements are compared as strings. `<delim>` defaults to a space; `<osep>` defaults to `<delim>`.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<list>` | The input list |
+    | `<sort type>` | Data type for comparison (see sorting reference) |
+    | `<delim>` | Element separator (default: space) |
+    | `<osep>` | Output separator (default: `<delim>`) |
+
+    **Examples**
+    ```mush
+    think unique(a b b c b)
+    a b c b
+    think unique(1 2 2.0 3, f)
+    1 2 3
+    think unique(1|2|3|3, n, |, _)
+    1_2_3
+    ```
+  </Accordion>
+
+  <Accordion title="shuffle()">
+    **Syntax**
+    ```mush
+    shuffle(<list>[, <delimiter>[, <osep>]])
+    ```
+
+    **Description**
+
+    Shuffles the order of items in a list, returning a random permutation of its elements. `<delimiter>` defaults to a space; `<osep>` defaults to `<delimiter>`.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<list>` | The list to shuffle |
+    | `<delimiter>` | Element separator (default: space) |
+    | `<osep>` | Output separator (default: `<delimiter>`) |
+
+    **Example**
+    ```mush
+    say shuffle(foo bar baz gleep)
+    You say, "baz foo gleep bar"
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Set Operations
+
+<AccordionGroup>
+  <Accordion title="setunion()">
+    **Syntax**
+    ```mush
+    setunion(<list1>, <list2>[, <delimiter>[, <sort type>[, <osep>]]])
+    ```
+
+    **Description**
+
+    Returns the union of two sets — all elements from both lists with duplicates removed. The result is sorted (alphabetically by default). The `<sort type>` argument changes the sort method. If used with exactly four arguments where the fourth is not a valid sort type, it is treated as the output separator.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<list1>` | First input list |
+    | `<list2>` | Second input list |
+    | `<delimiter>` | Element separator (default: space) |
+    | `<sort type>` | Sort algorithm (see sorting reference) |
+    | `<osep>` | Output separator |
+
+    **Examples**
+    ```mush
+    say setunion(foo baz gleep bar, bar moof gleep)
+    You say, "bar baz foo gleep moof"
+    ```
+    ```text
+    > say setunion(1.1 1.0, 1.000)
+    You say, "1.0 1.000 1.1"
+
+    > say setunion(1.1 1.0, 1.000, %b, f)
+    You say, "1.0 1.1"
+    ```
+  </Accordion>
+
+  <Accordion title="setinter()">
+    **Syntax**
+    ```mush
+    setinter(<list1>, <list2>[, <delimiter>[, <sort type>[, <osep>]]])
+    ```
+
+    **Description**
+
+    Returns the intersection of two sets — elements present in both `<list1>` and `<list2>`. The result is sorted (alphabetically by default). The `<sort type>` argument changes the sort method. If used with exactly four arguments where the fourth is not a valid sort type, it is treated as the output separator.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<list1>` | First input list |
+    | `<list2>` | Second input list |
+    | `<delimiter>` | Element separator (default: space) |
+    | `<sort type>` | Sort algorithm (see sorting reference) |
+    | `<osep>` | Output separator |
+
+    **Example**
+    ```mush
+    say setinter(foo baz gleep bar, bar moof gleep)
+    You say, "bar gleep"
+    ```
+  </Accordion>
+
+  <Accordion title="setdiff()">
+    **Syntax**
+    ```mush
+    setdiff(<list1>, <list2>[, <delimiter>[, <sort type>[, <osep>]]])
+    ```
+
+    **Description**
+
+    Returns the difference of two sets — elements in `<list1>` that are not in `<list2>`. The result is sorted (alphabetically by default). The `<sort type>` argument changes the sort method. If used with exactly four arguments where the fourth is not a valid sort type, it is treated as the output separator.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<list1>` | First input list |
+    | `<list2>` | Second input list |
+    | `<delimiter>` | Element separator (default: space) |
+    | `<sort type>` | Sort algorithm (see sorting reference) |
+    | `<osep>` | Output separator |
+
+    **Example**
+    ```mush
+    say setdiff(foo baz gleep bar, bar moof gleep)
+    You say, "baz foo"
+    ```
+  </Accordion>
+</AccordionGroup>

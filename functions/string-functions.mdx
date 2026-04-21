@@ -1,0 +1,638 @@
+---
+title: "String Functions Reference for SharpMUSH"
+description: "SharpMUSH string functions: strlen, mid, left, right, trim, ljust, rjust, center, edit, secure, ansi, lcstr, ucstr, capstr, wrap — with syntax and examples."
+---
+
+String functions accept one or more strings and return a transformed string, a substring, or a value derived from the input. They cover everything from measuring length and extracting substrings to applying ANSI color codes and padding text for display.
+
+## Length and Extraction
+
+<AccordionGroup>
+  <Accordion title="strlen()">
+    **Syntax**
+    ```mush
+    strlen(<string>)
+    ```
+
+    **Description**
+
+    Returns the number of characters in `<string>`.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The string to measure |
+
+    **Example**
+    ```mush
+    say strlen(foobar)
+    You say, "6"
+    ```
+  </Accordion>
+
+  <Accordion title="mid()">
+    **Syntax**
+    ```mush
+    mid(<string>, <first>, <length>)
+    ```
+
+    **Description**
+
+    Returns `<length>` characters from `<string>` starting at position `<first>`. The first character is at position `0`. For positive `<length>`, characters are counted forwards; for negative `<length>`, backwards.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The source string |
+    | `<first>` | Starting position (0-indexed) |
+    | `<length>` | Number of characters; negative counts backwards from `<first>` |
+
+    **Examples**
+    ```mush
+    say mid(testing, 2, 2)
+    You say, "st"
+    say mid(testing, 2, -2)
+    You say, "es"
+    ```
+  </Accordion>
+
+  <Accordion title="left()">
+    **Syntax**
+    ```mush
+    left(<string>, <length>)
+    ```
+
+    **Description**
+
+    Returns the first `<length>` characters from `<string>`.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The source string |
+    | `<length>` | Number of characters to return from the left |
+  </Accordion>
+
+  <Accordion title="right()">
+    **Syntax**
+    ```mush
+    right(<string>, <length>)
+    ```
+
+    **Description**
+
+    Returns the `<length>` rightmost characters from `<string>`.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The source string |
+    | `<length>` | Number of characters to return from the right |
+  </Accordion>
+
+  <Accordion title="before()">
+    **Syntax**
+    ```mush
+    before(<string1>, <string2>)
+    ```
+
+    **Description**
+
+    Returns the portion of `<string1>` that occurs before `<string2>`. If `<string2>` is not found in `<string1>`, returns `<string1>` unchanged. This is case-sensitive.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string1>` | The string to search within |
+    | `<string2>` | The substring to search for |
+
+    **Examples**
+    ```mush
+    say before(foo bar baz,bar)
+    You say, "foo "
+    say before(foo bar baz,r)
+    You say, "foo ba"
+    say before(foo bar baz,a)
+    You say, "foo b"
+    ```
+  </Accordion>
+
+  <Accordion title="after()">
+    **Syntax**
+    ```mush
+    after(<string1>, <string2>)
+    ```
+
+    **Description**
+
+    Returns the portion of `<string1>` that occurs after `<string2>`. Returns nothing if `<string2>` is not found. This is case-sensitive.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string1>` | The string to search within |
+    | `<string2>` | The substring to search for |
+
+    **Examples**
+    ```mush
+    say after(foo bar baz,bar)
+    You say, " baz"
+    say after(foo bar baz,ba)
+    You say, "r baz"
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Whitespace Handling
+
+<AccordionGroup>
+  <Accordion title="trim() / trimpenn() / trimtiny()">
+    **Syntax**
+    ```mush
+    trim(<string>[, <characters to trim>[, <trim style>]])
+    trimpenn(<string>[, <characters to trim>[, <trim style>]])
+    trimtiny(<string>[, <trim style>[, <characters to trim>]])
+    ```
+
+    **Description**
+
+    Strips leading and/or trailing occurrences of each character in `<characters to trim>` from `<string>`. Defaults to trimming spaces from both ends.
+
+    `<trim style>` controls which side is trimmed: `l` (left only), `r` (right only), `b` (both, default).
+
+    `trim()` and `trimpenn()` use the same argument order. If the `tiny_trim_fun` `@config` option is on, `trim()` reverses the `<characters to trim>` and `<trim style>` arguments. Use `trimpenn()` or `trimtiny()` for a consistent argument order regardless of configuration.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The string to trim |
+    | `<characters to trim>` | Characters to strip (default: space) |
+    | `<trim style>` | `l` (left), `r` (right), or `b` (both, default) |
+
+    **Examples**
+    ```mush
+    say trim(%b%bfoo bar baz%b%b%beek%b%b)
+    You say, "foo bar baz   eek"
+    say trim(***BLAM***,*)
+    You say, "BLAM"
+    say trim(-----> WOW <---,-,r)
+    You say, "-----> WOW <"
+    say trim(=~=~=~= Trim Test =~=~=~=,= ~)
+    You say "Trim Test"
+    ```
+  </Accordion>
+
+  <Accordion title="squish()">
+    **Syntax**
+    ```mush
+    squish(<string>[, <character>])
+    ```
+
+    **Description**
+
+    Removes leading and trailing `<character>`s from `<string>` and condenses all inter-word runs of `<character>` to a single one. Defaults to using a space.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The string to squish |
+    | `<character>` | Character to compress (default: space) |
+
+    **Examples**
+    ```mush
+    say squish(%b%bfoo bar%b%bbaz blech%b%b%beek%b)
+    You say, "foo bar baz blech eek"
+    say squish(||a|| b|c|d|, |)
+    You say, "a| b|c|d"
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Padding and Alignment
+
+<AccordionGroup>
+  <Accordion title="ljust()">
+    **Syntax**
+    ```mush
+    ljust(<string>, <length>[, <fill>[, <truncate?>]])
+    ```
+
+    **Description**
+
+    Returns `<string>` padded on the right with `<fill>` until it is `<length>` characters long. `<fill>` may be multiple characters and defaults to a single space. If `<string>` is already longer than `<length>`, it is returned unaltered unless `<truncate?>` is true, in which case only the first `<length>` characters are returned.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The string to pad |
+    | `<length>` | Target width |
+    | `<fill>` | Padding string (default: space) |
+    | `<truncate?>` | If true, truncates strings longer than `<length>` |
+
+    **Examples**
+    ```mush
+    say ljust(foo,6)
+    You say, "foo   "
+    say ljust(foo,12,=+)
+    You say, "foo=+=+=+=+="
+    say ljust(This is too long,9,,1)
+    You say, "This is t"
+    ```
+  </Accordion>
+
+  <Accordion title="rjust()">
+    **Syntax**
+    ```mush
+    rjust(<string>, <length>[, <fill>[, <truncate?>]])
+    ```
+
+    **Description**
+
+    Returns `<string>` padded on the left with `<fill>` until it is `<length>` characters long. `<fill>` may be multiple characters and defaults to a single space. If `<string>` is longer than `<length>`, it is returned unaltered unless `<truncate?>` is true, in which case only the last `<length>` characters are returned.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The string to pad |
+    | `<length>` | Target width |
+    | `<fill>` | Padding string (default: space) |
+    | `<truncate?>` | If true, truncates strings longer than `<length>` |
+
+    **Examples**
+    ```mush
+    say -[rjust(foo,6)]-
+    You say, "-   foo-"
+    say rjust(foo,12,=-)
+    You say, "=-=-=-=-=foo"
+    say rjust(This is too long,9,,1)
+    You say, " too long"
+    ```
+  </Accordion>
+
+  <Accordion title="center()">
+    **Syntax**
+    ```mush
+    center(<string>, <width>[, <fill>[, <rightfill>]])
+    ```
+
+    **Description**
+
+    Centers `<string>` within a field `<width>` characters wide. `<fill>` pads the left side; `<rightfill>` pads the right side (defaults to the mirror-image of `<fill>`). Both default to a space if neither is specified. If the string divides the width unevenly, the left side is one character shorter.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The string to center |
+    | `<width>` | Total field width |
+    | `<fill>` | Left-side padding (default: space) |
+    | `<rightfill>` | Right-side padding (default: mirror of `<fill>`) |
+
+    **Examples**
+    ```mush
+    say center(X,5,-)
+    You say, "--X--"
+    say center(X,5,-=)
+    You say, "-=X=-"
+    say center(.NEAT.,15,-,=)
+    You say, "----.NEAT.====="
+    say center(hello,16,12345)
+    You say, "12345hello543215"
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Concatenation
+
+<AccordionGroup>
+  <Accordion title="cat() / strcat()">
+    **Syntax**
+    ```mush
+    cat(<string>[, ... , <stringN>])
+    strcat(<string1>[, ... , <stringN>])
+    ```
+
+    **Description**
+
+    Both functions concatenate multiple strings together. `cat()` inserts a space between each string; `strcat()` does not.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` ... `<stringN>` | Strings to concatenate |
+
+    **Example**
+    ```mush
+    say cat(foo bar, baz blech)
+    You say, "foo bar baz blech"
+    say strcat(foo bar, baz blech)
+    You say, "foo barbaz blech"
+    ```
+  </Accordion>
+
+  <Accordion title="repeat()">
+    **Syntax**
+    ```mush
+    repeat(<string>, <number>)
+    ```
+
+    **Description**
+
+    Repeats `<string>` exactly `<number>` times with no separator between repetitions.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The string to repeat |
+    | `<number>` | Number of repetitions |
+
+    **Example**
+    ```mush
+    say repeat(Test, 5)
+    You say, "TestTestTestTestTest"
+    ```
+  </Accordion>
+
+  <Accordion title="wrap()">
+    **Syntax**
+    ```mush
+    wrap(<string>, <width>[, <first line width>[, <line separator>]])
+    ```
+
+    **Description**
+
+    Splits `<string>` into lines of no more than `<width>` characters each. If `<first line width>` is given, the first line may use a different width. `<line separator>` is inserted between lines (default: `%r`).
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The text to wrap |
+    | `<width>` | Maximum line width |
+    | `<first line width>` | Width for the first line (optional) |
+    | `<line separator>` | String inserted between lines (default: `%r`) |
+
+    **Examples**
+    ```mush
+    @desc here=wrap(Wrapped paragraph, 72)
+    @desc here=wrap([space(4)]Indented paragraph, 72)
+    @desc here=iter(wrap(Hanging indent, 72, 76, %r), switch(#@, >1, space(4))%i0, %r, %r)
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Editing and Replacing
+
+<AccordionGroup>
+  <Accordion title="edit()">
+    **Syntax**
+    ```mush
+    edit(<string>, <search>, <replace>[, ... , <searchN>, <replaceN>])
+    ```
+
+    **Description**
+
+    For each `<search>`/`<replace>` pair, replaces all occurrences of `<search>` in `<string>` with `<replace>`.
+
+    Special values for `<search>`:
+    - `^` — `<replace>` is prepended
+    - `$` — `<replace>` is appended
+    - empty string — `<replace>` is inserted between every character, and before the first and after the last
+    - If `<replace>` is empty, `<search>` is deleted
+
+    `edit()` cannot replace a literal `^` or `$`. Use `regedit()` for that.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The string to modify |
+    | `<search>` | Substring to find (or `^`, `$`, or empty) |
+    | `<replace>` | Replacement string (or empty to delete) |
+
+    **Example**
+    ```mush
+    say edit(this is a test,^,I think%b,$,.,a test,an exam)
+    You say "I think this is an exam."
+    ```
+  </Accordion>
+
+  <Accordion title="lreplace() / replace()">
+    **Syntax**
+    ```mush
+    lreplace(<list>, <position(s)>, <new item>[, <delimiter>[, <osep>]])
+    ```
+
+    **Description**
+
+    Replaces the item(s) at the given `<position(s)>` in `<list>` with `<new item>`. `<delimiter>` defaults to a space; `<osep>` defaults to `<delimiter>`. Null items are counted when determining position.
+
+    Negative positions count backwards from the end: `-1` replaces the last element, `-2` the element before last, and so on.
+
+    `replace()` is an alias for `lreplace()`, for backwards compatibility.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<list>` | The list to modify |
+    | `<position(s)>` | One or more positions to replace (negative counts from end) |
+    | `<new item>` | Replacement value |
+    | `<delimiter>` | Element separator (default: space) |
+    | `<osep>` | Output separator (default: `<delimiter>`) |
+
+    **Examples**
+    ```mush
+    say lreplace(Turn north at the junction,2,south)
+    You say, "Turn south at the junction"
+    ```
+    ```text
+    > say lreplace(Turn north at the junction,-1,crossroads)
+    You say, "Turn north at the crossroads"
+
+    > say lreplace(blue|red|green|yellow,3,white,|)
+    You say, "blue|red|white|yellow"
+
+    > say lreplace(this starts and ends the same, 1 -1, foo)
+    You say, "foo starts and ends the foo"
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Security and Escaping
+
+<AccordionGroup>
+  <Accordion title="secure()">
+    **Syntax**
+    ```mush
+    secure(<string>)
+    ```
+
+    **Description**
+
+    Returns `<string>` with all "dangerous" characters replaced by spaces. The replaced characters are:
+
+    ```text
+    ( ) [ ] { } $ % , ^ ;
+    ```
+
+    Note that this function is very rarely needed.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The string to sanitize |
+  </Accordion>
+
+  <Accordion title="escape()">
+    **Syntax**
+    ```mush
+    escape(<string>)
+    ```
+
+    **Description**
+
+    Escapes potentially dangerous characters to prevent function evaluation in the next parser pass. Adds `\` before the following characters:
+
+    ```text
+    %  ;  [  ]  {  }  \  (  )  ,  ^  $
+    ```
+
+    This function prevents code injection in player-supplied strings. It is only needed when `<string>` will be passed through a command or function that evaluates it again. Since it preserves the original string, it is usually a better choice than `secure()`, though `decompose()` is often better still.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The string to escape |
+  </Accordion>
+</AccordionGroup>
+
+## Case Conversion
+
+<AccordionGroup>
+  <Accordion title="lcstr() / lcstr2()">
+    **Syntax**
+    ```mush
+    lcstr(<string>)
+    lcstr2(<string>)
+    ```
+
+    **Description**
+
+    Returns `<string>` with all letters converted to lowercase. If the MUSH is compiled with ICU Unicode support, `lcstr2()` performs the same conversion but the returned string may be a different length, and ANSI colors and other markup are stripped.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The string to convert |
+
+    **Example**
+    ```mush
+    say lcstr(Foo BAR bAz)
+    You say, "foo bar baz"
+    ```
+  </Accordion>
+
+  <Accordion title="ucstr() / ucstr2()">
+    **Syntax**
+    ```mush
+    ucstr(<string>)
+    ucstr2(<string>)
+    ```
+
+    **Description**
+
+    Returns `<string>` with all letters converted to uppercase. If the MUSH is compiled with ICU Unicode support, `ucstr2()` performs the same conversion but the returned string may be a different length, and ANSI colors and other markup are stripped.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The string to convert |
+
+    **Examples**
+    ```mush
+    say ucstr(Foo BAR baz)
+    You say, "FOO BAR BAZ"
+    say ucstr2(grüßen)
+    You say, "GRÜSSEN"
+    ```
+  </Accordion>
+
+  <Accordion title="capstr()">
+    **Syntax**
+    ```mush
+    capstr(<string>)
+    ```
+
+    **Description**
+
+    Returns `<string>` with the first character capitalized.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The string to capitalize |
+
+    **Example**
+    ```mush
+    think capstr(foo bar baz)
+    Foo bar baz
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## ANSI and Color
+
+<AccordionGroup>
+  <Accordion title="ansi()">
+    **Syntax**
+    ```mush
+    ansi(<codes>[ ... <codesN>], <string>)
+    ```
+
+    **Description**
+
+    Marks up a string using ANSI terminal effects, 16-color codes, and 256 XTERM colors (specified as color names or hex values).
+
+    Each block of space-separated `<codes>` can be old-style ANSI codes or a foreground and/or background color. Background colors are prefixed with `/`. Each color can be:
+
+    - `+<colorname>` (see `colors()` for valid names)
+    - A hex code, optionally in angle brackets (`#000000`, `<#ff0055>`, etc.)
+    - Red, green, and blue values from 0–255 in angle brackets (`<0 0 0>`, `<255 0 85>`, etc.)
+    - A number from 0–255 (equivalent to `+xterm<number>`, for Rhost compatibility)
+
+    Codes are parsed left to right; later codes override earlier ones. SharpMUSH will downgrade colors to the closest fit your client can understand.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<codes>` | One or more ANSI/color codes |
+    | `<string>` | The string to colorize |
+
+    **Example**
+    ```mush
+    ansi(y /+green B <#ffffff>, test)
+    ```
+    ```text
+    Displays white text on an ANSI-blue background.
+    ```
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,344 @@
+---
+title: "Time and Date Functions in SharpMUSH"
+description: "SharpMUSH time functions: time, secs, convsecs, convtime, timefmt, timestring, etime, msecs, starttime, uptime, ctime, secscalc, and timezone support."
+---
+
+Time functions let you read the current server clock, convert between human-readable time strings and Unix epoch seconds, format durations for display, and query when the MUSH was started or last saved. Most functions that accept or return a time string use the server's local timezone unless you specify otherwise.
+
+## Current time
+
+<AccordionGroup>
+  <Accordion title="time() / utctime()">
+    **Syntax**
+    ```mush
+    time()
+    time(<timezone>)
+    time(<dbref>)
+    utctime()
+    ```
+
+    **Description**
+
+    Returns the current time on the MUSH server as a human-readable string. With no argument, the server's local timezone is used. With a `<timezone>` argument, the time is formatted in that zone. With a `<dbref>`, the timezone is read from that object's `TZ` attribute.
+
+    `utctime()` is an alias for `time(utc)`.
+
+    See [Timezone reference](#timezone-reference) below for valid timezone values.
+
+    **Example**
+    ```mush
+    think time()
+    ```
+    ```text
+    Wed Jun 24 10:22:54 1992
+    ```
+  </Accordion>
+
+  <Accordion title="secs()">
+    **Syntax**
+    ```mush
+    secs()
+    ```
+
+    **Description**
+
+    Returns the number of seconds elapsed since midnight, January 1, 1970 UTC (the Unix epoch). Use this for precise time comparisons or to feed other time functions.
+
+    **Example**
+    ```mush
+    think secs()
+    ```
+    ```text
+    709395750
+    ```
+  </Accordion>
+
+  <Accordion title="msecs() / mtime()">
+    **Syntax**
+    ```mush
+    msecs(<object>)
+    mtime(<object>[, <utc?>])
+    ```
+
+    **Description**
+
+    `msecs()` returns the time (as seconds since the epoch) that an attribute or lock on `<object>` was last added, deleted, or modified. `mtime()` returns the same information as a formatted time string; pass a true value for `<utc?>` to get UTC instead of local time.
+
+    Only things, rooms, and exits have modification times. You must be able to examine the object.
+
+    **Example**
+    ```mush
+    think mtime(me)
+    ```
+    ```text
+    Mon Apr 21 09:00:00 2025
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Converting between formats
+
+<AccordionGroup>
+  <Accordion title="convsecs() / convutcsecs()">
+    **Syntax**
+    ```mush
+    convsecs(<seconds>[, <timezone>])
+    convutcsecs(<seconds>)
+    ```
+
+    **Description**
+
+    Converts a Unix epoch value to a human-readable time string. Because the epoch is UTC-based but the output is local time, `convsecs(0)` is not `Thu Jan 1 00:00:00 1970` unless you are in the UTC timezone. A `<timezone>` argument overrides the server's local zone. `convutcsecs(<seconds>)` is an alias for `convsecs(<seconds>, utc)`.
+
+    **Examples**
+    ```mush
+    say convsecs(709395750)
+    ```
+    ```text
+    You say, "Wed Jun 24 10:22:54 1992"
+    ```
+    ```mush
+    say convutcsecs(709395750)
+    ```
+    ```text
+    You say, "Wed Jun 24 14:22:30 1992"
+    ```
+  </Accordion>
+
+  <Accordion title="convtime() / convutctime()">
+    **Syntax**
+    ```mush
+    convtime(<time string>[, <timezone>])
+    convutctime(<time string>)
+    ```
+
+    **Description**
+
+    Converts a time string to the number of seconds since the Unix epoch. The expected format is:
+
+    ```text
+    Ddd MMM DD HH:MM:SS YYYY
+    ```
+
+    where `Ddd` is the day of the week, `MMM` is the month, `DD` the day of the month, `HH` the hour in 24-hour time, `MM` minutes, `SS` seconds, and `YYYY` the year. Returns `#-1` for a malformed string.
+
+    `convutctime()` and `convtime(<string>, utc)` treat the string as UTC. Without a `<timezone>`, the server's timezone is assumed.
+
+    **Example**
+    ```mush
+    say convtime(Wed Jun 24 10:22:54 1992)
+    ```
+    ```text
+    You say, "709395774"
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Formatting time
+
+<AccordionGroup>
+  <Accordion title="timefmt()">
+    **Syntax**
+    ```mush
+    timefmt(<format>[, <secs>[, <timezone>]])
+    ```
+
+    **Description**
+
+    Formats a time using a `strftime`-style `<format>` string. If `<secs>` is omitted the current server time is used. If `<timezone>` is omitted the server's local timezone is used.
+
+    Common format codes: `$A` (full weekday), `$B` (full month name), `$d` (day of month), `$H` (hour, 24h), `$M` (minute), `$S` (second), `$Y` (4-digit year).
+
+    **Example**
+    ```mush
+    think timefmt($A\, the $dth day of $B.)
+    ```
+    ```text
+    Monday, the 17th day of July.
+    ```
+  </Accordion>
+
+  <Accordion title="timestring()">
+    **Syntax**
+    ```mush
+    timestring(<seconds>[, <pad flag>])
+    ```
+
+    **Description**
+
+    Converts a number of seconds into a human-readable duration broken into days, hours, minutes, and seconds.
+
+    | `<pad flag>` | Behavior |
+    |---|---|
+    | omitted / `0` | Only non-zero fields are shown |
+    | `1` | All fields shown even if zero |
+    | `2` | All fields shown, all numbers zero-padded to 2 digits |
+
+    **Examples**
+    ```mush
+    say timestring(301)
+    ```
+    ```text
+    You say, " 5m  1s"
+    ```
+    ```mush
+    say timestring(301, 1)
+    ```
+    ```text
+    You say, "0d  0h  5m  1s"
+    ```
+    ```mush
+    say timestring(301, 2)
+    ```
+    ```text
+    You say, "00d 00h 05m 01s"
+    ```
+  </Accordion>
+
+  <Accordion title="etime()">
+    **Syntax**
+    ```mush
+    etime(<seconds>[, <width>])
+    ```
+
+    **Description**
+
+    Formats a number of seconds in the compact style used by the `WHO` command's "On for" and "Idle" columns. Fields are years, weeks, days, hours, minutes, and seconds; as many non-zero fields as fit within `<width>` characters are displayed. If all fields are zero, seconds are shown.
+
+    **Examples**
+    ```mush
+    think etime(59)
+    ```
+    ```text
+    59s
+    ```
+    ```mush
+    think etime(61)
+    ```
+    ```text
+    1m  1s
+    ```
+    ```mush
+    think etime(61, 5)
+    ```
+    ```text
+    1m
+    ```
+  </Accordion>
+
+  <Accordion title="timecalc() / secscalc()">
+    **Syntax**
+    ```mush
+    timecalc(<timestring>, <modifier>, ...)
+    secscalc(<timestring>, <modifier>, ...)
+    ```
+
+    **Description**
+
+    Applies one or more modifiers to a time value and returns the result. `timecalc()` returns a formatted time string; `secscalc()` returns seconds since the epoch. These functions handle a broader range of dates than the other time functions.
+
+    `<timestring>` accepts:
+
+    ```text
+    YYYY-MM-DD
+    YYYY-MM-DD HH:MM
+    YYYY-MM-DD HH:MM:SS
+    YYYY-MM-DD HH:MM:SS.SSS
+    HH:MM
+    HH:MM:SS
+    now
+    <Julian day or Unix seconds>
+    ```
+
+    **Example**
+    ```mush
+    think secscalc(now, +1 day)
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Object timestamps
+
+<AccordionGroup>
+  <Accordion title="ctime() / csecs()">
+    **Syntax**
+    ```mush
+    ctime(<object>[, <utc>])
+    csecs(<object>)
+    ```
+
+    **Description**
+
+    `ctime()` returns the date and time `<object>` was created, in the server's local timezone. Pass a true value for `<utc>` to get UTC instead. `csecs()` returns the creation time as seconds since the epoch. Anyone can retrieve the creation time of any object.
+  </Accordion>
+</AccordionGroup>
+
+## Server timestamps
+
+<AccordionGroup>
+  <Accordion title="starttime() / restarttime()">
+    **Syntax**
+    ```mush
+    starttime()
+    restarttime()
+    ```
+
+    **Description**
+
+    `starttime()` returns the time the MUSH was last started. `restarttime()` returns the time of the last restart, including `@shutdown/reboot`. Both return strings in the same format as `time()`.
+
+    **Example**
+    ```mush
+    say starttime()%r[restarttime()]
+    ```
+    ```text
+    You say "Sat Dec  7 00:09:13 1991
+    Tue Sep 22 13:54:04 2015"
+    ```
+  </Accordion>
+
+  <Accordion title="uptime()">
+    **Syntax**
+    ```mush
+    uptime([<type>])
+    ```
+
+    **Description**
+
+    Returns a time as seconds since the epoch, depending on `<type>`:
+
+    | `<type>` | Returns |
+    |---|---|
+    | `upsince` (default) | Time the MUSH was started |
+    | `reboot` | Time of the last reboot |
+    | `save` | Time of the last save, or `-1` if none |
+    | `nextsave` | Time of the next automatic save |
+    | `dbck` | Time of the next automatic dbck |
+    | `purge` | Time of the next automatic purge |
+    | `warnings` | Time of the next warnings check, or `-1` if disabled |
+
+    **Example**
+    ```mush
+    think convsecs(uptime(save))
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Timezone reference
+
+<AccordionGroup>
+  <Accordion title="Timezone values">
+    **Description**
+
+    Functions that accept a `<timezone>` argument support several formats:
+
+    - **`UTC`** — use Coordinated Universal Time.
+    - **A number between -24 and +24** — offset from UTC in hours (fractional values supported, e.g. `-5.5`).
+    - **A dbref** — the contents of that object's `TZ` attribute are used as the zone name. If the attribute is absent, the server's zone is used.
+    - **An IANA timezone name** — symbolic names such as `America/New_York` or `Europe/London` (if the MUSH server supports them; see `@config compile`).
+
+    Use `valid(timezone, <tz>)` to test whether a value is a usable timezone.
+
+    Common IANA names include: `UTC`, `US/Eastern`, `US/Central`, `US/Mountain`, `US/Pacific`, `Europe/London`, `Europe/Paris`, `Asia/Tokyo`, `Australia/Sydney`.
+  </Accordion>
+</AccordionGroup>

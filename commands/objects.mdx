@@ -1,0 +1,170 @@
+---
+title: "Object Commands: get, drop, give, use, buy, inventory"
+description: "Reference for SharpMUSH object interaction commands including get, drop, give, take, use, buy, and inventory with full syntax and examples."
+---
+
+Object commands let you pick up and put down items, transfer objects or currency between players, activate objects, purchase items from vendors, and review what you are carrying. Most of these commands check locks and trigger attribute chains on the objects involved, enabling interactive game mechanics.
+
+<AccordionGroup>
+  <Accordion title="get / take — pick up an object">
+    **Syntax**
+
+    ```mush
+    get <object>
+    get <box>'s <object>
+    ```
+
+    The first form picks up `<object>` from your current location. The second form retrieves `<object>` from inside `<box>`'s inventory.
+
+    In both cases you must pass `<object>`'s Basic `@lock` and the `@lock/take` of its current location.
+
+    To take something from another player's inventory, the `possessive_get` config option must be enabled (and `possessive_get_d` must also be enabled if `<box>` is a disconnected player). `<box>` must be set `ENTER_OK`.
+
+    `take` is typically an alias for `get`.
+
+    **Examples**
+
+    ```mush
+    get sword
+    ```
+
+    ```mush
+    get chest's gold coin
+    ```
+
+    <Note>
+      Lock your objects with `@lock` if you do not want others to pick them up from your inventory.
+    </Note>
+  </Accordion>
+
+  <Accordion title="drop — put down an object you are carrying">
+    **Syntax**
+
+    ```mush
+    drop <object>
+    ```
+
+    Drops `<object>` from your inventory into your current location. If the room has a `DROP-TO` set, the object may be automatically sent to a different location rather than staying in the room.
+
+    You must pass `<object>`'s Drop lock and your current location's DropIn lock in order to drop the object.
+
+    **Example**
+
+    ```mush
+    drop lantern
+    ```
+
+    <Note>
+      The `STICKY` flag affects where an object ends up after being dropped. See the `STICKY` and `DROP-TO` reference pages for details.
+    </Note>
+  </Accordion>
+
+  <Accordion title="give — transfer pennies or an object to a recipient">
+    **Syntax**
+
+    ```mush
+    give[/silent] <recipient>=<number>
+    give[/silent] <number> to <recipient>
+    give <recipient>=<object>
+    give <object> to <recipient>
+    ```
+
+    The first two forms give `<number>` pennies to `<recipient>`. If `<recipient>` is a non-player object, it must have an `@COST` set, and pennies given to it go to its owner. The amount given must match `<recipient>`'s `@cost` if one is set. The `/silent` switch suppresses the message the recipient normally sees. Wizards may give a negative number to take pennies from a player. Giving pennies triggers the recipient's `PAYMENT`, `OPAYMENT`, and `APAYMENT` attributes.
+
+    You must pass `<recipient>`'s `@lock/pay` unless you are a Wizard giving a negative amount or giving to a player with no `@cost`.
+
+    The last two forms give a physical `<object>` from your inventory to `<recipient>`. The recipient must be set `ENTER_OK` and you must pass their `@lock/from`. You must also pass `<object>`'s `@lock/give`, and `<object>` must pass `<recipient>`'s `@lock/receive`. A successful transfer triggers your `GIVE`, `OGIVE`, and `AGIVE` attributes, the recipient's `RECEIVE`, `ORECEIVE`, and `ARECEIVE` attributes, and `<object>`'s `SUCCESS` and `ASUCCESS` attributes.
+
+    **Examples**
+
+    ```mush
+    give Alice=50
+    ```
+
+    ```mush
+    give/silent 10 to Bob
+    ```
+
+    ```mush
+    give Bob=golden key
+    ```
+  </Accordion>
+
+  <Accordion title="use — activate an object">
+    **Syntax**
+
+    ```mush
+    use <object>
+    ```
+
+    Attempts to use `<object>`. If you do not pass `<object>`'s `@lock/use`, the `UFAIL`, `OUFAIL`, and `AUFAIL` attributes are triggered.
+
+    If you pass the lock, you see `<object>`'s `USE` attribute and others in your location see its `OUSE`. Depending on `<object>`'s `CHARGES` attribute, either the `AUSE` or `RUNOUT` attribute is triggered next — see `@charges` for the full charge mechanic.
+
+    **Example**
+
+    ```mush
+    use vending machine
+    ```
+  </Accordion>
+
+  <Accordion title="buy — purchase an item from a vendor">
+    **Syntax**
+
+    ```mush
+    buy <item>[ from <vendor>][ for <cost>]
+    ```
+
+    Searches for `PRICELIST` attributes on nearby objects (or specifically on `<vendor>` if given) for a matching `item:cost` entry. If `<cost>` is specified, the first item matching that cost is purchased. Otherwise, the first matching item you can afford is purchased. You must pass the vendor's `@lock/pay` to complete the purchase.
+
+    If a pricelist entry contains multiple prices (for example `ITEM:30,20,10`), the first price you can afford is used.
+
+    **Example**
+
+    ```mush
+    @PRICELIST vendor=coke:20 pepsi:20
+    &drink`coke vendor=You enjoy a delicious coke.
+    &drink`pepsi vendor=It tastes like a funny coke.
+    @BUY vendor=u(drink`%0)
+    ```
+
+    ```mush
+    buy coke
+    ```
+
+    ```text
+    You enjoy a delicious coke.
+    ```
+  </Accordion>
+
+  <Accordion title="inventory — list what you are carrying">
+    **Syntax**
+
+    ```mush
+    inventory
+    inv
+    i
+    ```
+
+    Lists every object in your inventory and shows how much MUSH money you currently hold. Can be abbreviated as `inv` or simply `i`.
+
+    If you are not set `OPAQUE`, other players can also see the contents of your inventory by looking at you. To customise the format of inventory output, set an `@invformat` attribute on yourself.
+
+    **Example**
+
+    ```mush
+    i
+    ```
+
+    ```text
+    You are carrying:
+      a rusty sword
+      a leather pouch
+    You have 42 pennies.
+    ```
+
+    <Note>
+      Use `@lock` on objects in your inventory if you do not want other players to be able to take them using the `get` command.
+    </Note>
+  </Accordion>
+</AccordionGroup>

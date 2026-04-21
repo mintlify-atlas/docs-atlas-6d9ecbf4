@@ -1,0 +1,289 @@
+---
+title: "Dbref Functions: Navigate the Object Database"
+description: "Functions that return a dbref or list of dbrefs — covering object locations, contents, exits, ownership, zones, and identity lookups in SharpMUSH."
+---
+
+Dbref functions return a dbref or list of dbrefs that describe structural relationships between objects: where an object is, what it contains, who owns it, and how to find it. These are among the most frequently used functions when building softcoded systems that need to navigate the game world.
+
+<AccordionGroup>
+  <Accordion title="loc() — location of an object">
+    **Syntax**
+
+    ```mush
+    loc(<object>)
+    ```
+
+    For things and players, `loc()` returns the dbref of the object which contains `<object>`. For rooms, it returns the drop-to if one is set, or `#-1` otherwise. For exits, it returns the destination (the source of an exit is its `home()`). Unlinked exits return `#-1`, variable exits return `#-2`, and exits `@link`ed to "home" return `#-3`.
+
+    You must be able to examine `<object>`, or be near it. A special case exists for players: as long as `<object>` is not set UNFINDABLE and you are allowed to use `@whereis`, you can get the location. You can also get the location of the enactor using the `%L` substitution regardless of proximity.
+  </Accordion>
+
+  <Accordion title="home() — the linked home of an object">
+    **Syntax**
+
+    ```mush
+    home(<object>)
+    ```
+
+    Returns the object's home — the location it is `@link`ed to. For a player or thing, this is its home location. For a room, it is the drop-to. For an exit, it is the source room.
+  </Accordion>
+
+  <Accordion title="room() — absolute room location">
+    **Syntax**
+
+    ```mush
+    room(<object>)
+    ```
+
+    Returns the "absolute" location of an object — always a room, and the outermost container of all other containers holding the object. This is where `@lemit` messages are sent and where NO_TEL status is evaluated.
+
+    You must control the object, be See_All, or be near it. Exception: for players, `room()` may be used to find the absolute location as long as the player is not set UNFINDABLE.
+  </Accordion>
+
+  <Accordion title="where() — true location of an object">
+    **Syntax**
+
+    ```mush
+    where(<object>)
+    ```
+
+    Returns the "true" location of an object — that is, where it is linked into the database. For things and players this is the standard location. For exits, it is the source room (not the destination). For rooms, it returns `#-1`.
+
+    This differs from `loc()`: an exit's `loc()` is its destination, but its `where()` is its source room.
+  </Accordion>
+
+  <Accordion title="rloc() — recursive location lookup">
+    **Syntax**
+
+    ```mush
+    rloc(<object>, <levels>)
+    ```
+
+    Returns the location of `<object>` after `<levels>` recursive `loc()` calls. `rloc(<object>, 0)` is equivalent to `num(<object>)`, and `rloc(<object>, 1)` is equivalent to `loc(<object>)`. `rloc(<object>, 2)` is equivalent to `loc(loc(<object>))`.
+
+    If a room is encountered, its dbref is returned. If an exit is encountered, its destination's dbref is returned. You must control `<object>`, be near it, or it must be a findable player.
+  </Accordion>
+
+  <Accordion title="exit() — first exit in a room">
+    **Syntax**
+
+    ```mush
+    exit(<object>)
+    ```
+
+    Returns the dbref of the first exit in room `<object>`.
+
+    You can get the complete exit list of any room you may examine, regardless of DARK status. You can get the partial exit list (obeying DARK/LIGHT/etc.) of your current location or the enactor (`%#`). You cannot get the exit list of any other location.
+  </Accordion>
+
+  <Accordion title="lexits() — list of exits in a room">
+    **Syntax**
+
+    ```mush
+    lexits(<room>)
+    ```
+
+    Returns a space-separated list of dbrefs for all exits in `<room>`.
+
+    The same visibility rules apply as with `exit()`: complete lists are available for rooms you can examine; partial lists (obeying DARK/LIGHT/etc.) are available for your current location or the enactor.
+  </Accordion>
+
+  <Accordion title="con() — first object in a container">
+    **Syntax**
+
+    ```mush
+    con(<object>)
+    ```
+
+    Returns the dbref of the first object in `<object>`'s inventory. You can get the complete contents of any container you may examine. You can get the partial contents of your current location or the enactor. You cannot retrieve contents of anything else.
+  </Accordion>
+
+  <Accordion title="lcon() — list of contents">
+    **Syntax**
+
+    ```mush
+    lcon(<object>[, <type>])
+    ```
+
+    Returns a space-separated list of dbrefs for all objects located in `<object>`. When used on exits, returns `#-1`.
+
+    An optional `<type>` argument limits results:
+
+    | Type | Equivalent to |
+    |------|---------------|
+    | `player` | `lplayers(<object>)` |
+    | `connect` | `lvplayers(<object>)` |
+    | `thing` or `object` | `lthings(<object>)` |
+    | `listen` | listening objects only |
+    | `puppet` | THINGs set PUPPET only |
+
+    The same visibility rules apply as with `con()`.
+  </Accordion>
+
+  <Accordion title="next() — next object or exit in a list">
+    **Syntax**
+
+    ```mush
+    next(<object>)
+    ```
+
+    If `<object>` is an exit, returns the next exit in its source room. If `<object>` is a thing or player, returns the next object in the contents list of its location. Returns `#-1` if there is no next object, or if `<object>` is a room.
+
+    Visibility rules match those of `con()` and `exit()`.
+  </Accordion>
+
+  <Accordion title="parent() — an object's parent">
+    **Syntax**
+
+    ```mush
+    parent(<object>[, <new parent>])
+    ```
+
+    Returns the dbref of `<object>`'s parent. You must be able to examine the object.
+
+    If a second argument is given, `parent()` first attempts to change the parent. You must control `<object>` and be allowed to `@parent` to `<new parent>`.
+  </Accordion>
+
+  <Accordion title="lparent() — full parent chain">
+    **Syntax**
+
+    ```mush
+    lparent(<object>)
+    ```
+
+    Returns a list consisting of `<object>`'s own dbref (as per `num()`), followed by the dbref of its parent, grandparent, great-grandparent, and so on. Parents of objects that the caller is not privileged to examine are not shown. Ancestor objects are not included.
+  </Accordion>
+
+  <Accordion title="owner() — who owns an object or attribute">
+    **Syntax**
+
+    ```mush
+    owner(<object>[/<attribute>])
+    owner(<object>[/<attribute>], <new owner>[, preserve])
+    ```
+
+    With one argument, returns the dbref of the owner of `<object>`. With an `<object>/<attribute>` form, returns the owner of that specific attribute.
+
+    If `<new owner>` is specified, ownership is changed as with `@chown` or `@atrchown`. The optional third argument `preserve` retains privileged flags and powers as with `@chown/preserve`. Returns `#-1` or `0` on failure, `1` on success.
+  </Accordion>
+
+  <Accordion title="zone() — an object's zone">
+    **Syntax**
+
+    ```mush
+    zone(<object>[, <new zone>])
+    ```
+
+    Returns `<object>`'s zone, or `#-1` if it has none. You must be able to examine the object; if you cannot, `zone()` returns `#-1`.
+
+    If `<new zone>` is given, `zone()` attempts to change the zone of `<object>` to `<new zone>` first.
+  </Accordion>
+
+  <Accordion title="locate() — find an object by name">
+    **Syntax**
+
+    ```mush
+    locate(<looker>, <name>, <parameters>)
+    ```
+
+    Attempts to find an object called `<name>` relative to `<looker>`. Similar to `num()` but with control over object type and search scope. When matching objects near `<looker>`, you must control `<looker>`, have the See_All power, or be nearby.
+
+    `<parameters>` is a string of characters controlling type preference and search location:
+
+    | Character | Meaning |
+    |-----------|---------|
+    | `N` | No type preference (default) |
+    | `E` | Prefer exits |
+    | `L` | Prefer an object whose Basic `@lock` `<looker>` passes |
+    | `P` | Prefer players |
+    | `R` | Prefer rooms |
+    | `T` | Prefer things |
+    | `F` | Return `#-1` if found object is a different type than preferred |
+    | `X` | Never return `#-2`; use last dbref found if match is ambiguous |
+
+    If a type is specified, `locate()` first tries to find a matching object of that type. If none are found, it tries any type — unless `F` is specified, in which case `#-1` is returned.
+  </Accordion>
+
+  <Accordion title="num() — dbref of an object">
+    **Syntax**
+
+    ```mush
+    num(<object>)
+    ```
+
+    Returns the dbref number of `<object>`. `<object>` must reference a valid object as per standard matching rules.
+  </Accordion>
+
+  <Accordion title="objid() — unique object identifier">
+    **Syntax**
+
+    ```mush
+    objid(<object>)
+    ```
+
+    Returns the object id of `<object>`, a value that uniquely identifies it for the life of the MUSH. The object id is formed as `num(<object>):csecs(<object>)` — the dbref, a colon, and the creation time in seconds since the epoch.
+
+    The object id can be used nearly anywhere a dbref can, and ensures that if a dbref is recycled the new object will not be confused with the old one. The substitution `%:` returns the object id of the enactor.
+  </Accordion>
+
+  <Accordion title="isdbref() / isobjid() — validate a dbref or object id">
+    **Syntax**
+
+    ```mush
+    isdbref(<string>)
+    isobjid(<string>)
+    ```
+
+    `isobjid()` returns `1` if `<string>` is the object id of an existing object. Returns `0` if `<string>` is not a full objid, or is the objid of a garbage object.
+
+    `isdbref()` functions the same, but also returns `1` if `<string>` is the dbref of an existing (or garbage) object.
+
+    **Examples**
+
+    ```mush
+    think isdbref(#1)
+    ```
+
+    ```text
+    1
+    ```
+
+    ```mush
+    think isobjid(#1:1324654503)
+    ```
+
+    ```text
+    1
+    ```
+
+    ```mush
+    think isobjid(#1:9876543210)
+    ```
+
+    ```text
+    0
+    ```
+  </Accordion>
+
+  <Accordion title="tel() — teleport an object">
+    **Syntax**
+
+    ```mush
+    tel(<object>, <destination>[, <silent>[, <inside>]])
+    ```
+
+    Teleports `<object>` to `<destination>`, exactly as `@teleport <object>=<destination>`. The optional `<silent>` boolean, if true, makes the teleport act like `@teleport/silent`. The optional `<inside>` boolean, if true, makes it act like `@teleport/inside`.
+  </Accordion>
+
+  <Accordion title="nearby() — proximity check">
+    **Syntax**
+
+    ```mush
+    nearby(<object 1>, <object 2>)
+    ```
+
+    Returns `1` if `<object 1>` is "nearby" `<object 2>`, and `0` otherwise. "Nearby" means the objects share the same location, or one is located inside the other.
+
+    You must control at least one of the objects. If you do not, or if one of the objects cannot be found, `nearby()` returns `#-1`.
+  </Accordion>
+</AccordionGroup>

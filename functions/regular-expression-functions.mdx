@@ -1,0 +1,228 @@
+---
+title: "Regular Expression Functions in SharpMUSH"
+description: "Reference for SharpMUSH regular expression functions: match strings, edit by pattern, grab list elements, search attributes, and validate regexp syntax."
+---
+
+Regular expression functions apply Perl-compatible regular expressions to strings, lists, and attribute sets. They are the more powerful companions to the wildcard-based functions like `match()`, `grab()`, and `grep()`. Functions whose names end in `i` are case-insensitive versions of their counterparts.
+
+## Matching
+
+<AccordionGroup>
+  <Accordion title="regmatch() / regmatchi()">
+    **Syntax**
+    ```mush
+    regmatch(<string>, <regexp>[, <register list>])
+    regmatchi(<string>, <regexp>[, <register list>])
+    ```
+
+    **Description**
+
+    Returns `1` if `<string>` matches the regular expression `<regexp>` in its entirety, `0` if not. `regmatchi()` is case-insensitive. These are the regexp equivalents of `strmatch()`.
+
+    If `<register list>` is given, parenthesized sub-expressions are stored into q-registers as a side effect. Each entry in the list uses the format `X:Y`, where `X` is the sub-expression number (0 = entire match) or name, and `Y` is the q-register to store it in. If the `X:` prefix is omitted, entries are assigned by position: the first entry receives the full match, the second receives sub-expression 1, and so on.
+
+    If `<regexp>` is not valid, the function returns `#-1 REGEXP ERROR: <description>`.
+
+    **Examples**
+    ```mush
+    think regmatch(foobar, foo.*)
+    ```
+    ```text
+    1
+    ```
+    ```mush
+    think regmatch(FooBar, foo.*, 0:a)
+    ```
+    ```text
+    0
+    ```
+    ```mush
+    think regmatchi(FooBar, (foo)(bar), 0:a 1:b 2:c)
+    ```
+    ```text
+    1
+    ```
+    ```text
+    %qa = FooBar  %qb = Foo  %qc = Bar
+    ```
+  </Accordion>
+
+  <Accordion title="reglmatch() / reglmatchi() / reglmatchall() / reglmatchalli()">
+    **Syntax**
+    ```mush
+    reglmatch(<list>, <regexp>[, <delimiter>])
+    reglmatchi(<list>, <regexp>[, <delimiter>])
+    reglmatchall(<list>, <regexp>[, <delimiter>[, <output separator>]])
+    reglmatchalli(<list>, <regexp>[, <delimiter>[, <output separator>]])
+    ```
+
+    **Description**
+
+    The regexp equivalents of `match()` and `matchall()`. `reglmatch()` returns the position of the first element in `<list>` that matches `<regexp>`. `reglmatchall()` returns the positions of all matching elements.
+
+    `<delimiter>` defaults to a space. `<output separator>` for the `all` variants defaults to `<delimiter>`.
+
+    **Examples**
+    ```mush
+    think reglmatch(apple banana cherry, ^b)
+    ```
+    ```text
+    2
+    ```
+    ```mush
+    think reglmatchall(one two three four, ^t)
+    ```
+    ```text
+    2 3
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Editing
+
+<AccordionGroup>
+  <Accordion title="regedit() / regeditall() / regediti() / regeditalli()">
+    **Syntax**
+    ```mush
+    regedit(<string>, <regexp>, <replace>[, ..., <regexpN>, <replaceN>])
+    regediti(<string>, <regexp>, <replace>[, ..., <regexpN>, <replaceN>])
+    regeditall(<string>, <regexp>, <replace>[, ..., <regexpN>, <replaceN>])
+    regeditalli(<string>, <regexp>, <replace>[, ..., <regexpN>, <replaceN>])
+    ```
+
+    **Description**
+
+    Replaces the portion of `<string>` that matches `<regexp>` with `<replace>`. Multiple search/replace pairs can be provided.
+
+    In `<replace>`, `$<number>` expands to the numbered sub-expression (`$0` = entire match). Named sub-expressions use `$<name>` with literal angle brackets, e.g. `$<charname>`.
+
+    - `regedit()` replaces the **first** match only.
+    - `regeditall()` replaces **all** matches.
+    - Versions ending in `i` are case-insensitive.
+
+    `<replace>` is evaluated once per match, allowing function calls inside it.
+
+    **Examples**
+    ```mush
+    say regedit(this test is the best string, (?P<char>.)est, $<char>rash)
+    ```
+    ```text
+    You say "this trash is the best string"
+    ```
+    ```mush
+    say regeditall(this test is the best string, (.)est, capstr($1)rash)
+    ```
+    ```text
+    You say "this Trash is the Brash string"
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Grabbing from lists
+
+<AccordionGroup>
+  <Accordion title="regrab() / regrabi()">
+    **Syntax**
+    ```mush
+    regrab(<list>, <regexp>[, <delimiter>])
+    regrabi(<list>, <regexp>[, <delimiter>])
+    ```
+
+    **Description**
+
+    Returns the **first** element in `<list>` that matches `<regexp>`. `regrabi()` is case-insensitive. `<delimiter>` defaults to a space.
+
+    This is a more efficient alternative to `elements(<list>, reglmatch(<list>, <regexp>))`.
+
+    **Example**
+    ```mush
+    think regrab(apple banana cherry, ^b)
+    ```
+    ```text
+    banana
+    ```
+  </Accordion>
+
+  <Accordion title="regraball() / regraballi()">
+    **Syntax**
+    ```mush
+    regraball(<list>, <regexp>[, <delim>[, <osep>]])
+    regraballi(<list>, <regexp>[, <delim>[, <osep>]])
+    ```
+
+    **Description**
+
+    Returns **all** elements in `<list>` that match `<regexp>`. `regraballi()` is case-insensitive. Returns an empty string if no elements match. `<delim>` defaults to a space; `<osep>` defaults to `<delim>`.
+
+    **Examples**
+    ```mush
+    say regraball(This is testing a test, s$)
+    ```
+    ```text
+    You say "This is"
+    ```
+    ```mush
+    say regraball(alpha|beta|gamma|delta, ^[gd], |)
+    ```
+    ```text
+    You say "gamma|delta"
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Searching attributes
+
+<AccordionGroup>
+  <Accordion title="regrep() / regrepi()">
+    **Syntax**
+    ```mush
+    regrep(<object>, <attrs>, <regexp>)
+    regrepi(<object>, <attrs>, <regexp>)
+    ```
+
+    **Description**
+
+    Returns a list of attribute names on `<object>` whose **values** match `<regexp>`. `<attrs>` is a wildcard pattern for the attribute names to search (e.g. `*` for all). `regrepi()` is case-insensitive.
+
+    Note that the string is parsed before this function is invoked, so special characters must be escaped.
+
+    Related functions: `grep()` (substring), `wildgrep()` (wildcard pattern), `pgrep()` (includes inherited attributes).
+
+    **Example**
+    ```mush
+    think regrep(me, *, ^Hello)
+    ```
+    ```text
+    DESC GREET
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Validation
+
+<AccordionGroup>
+  <Accordion title="isregexp()">
+    **Syntax**
+    ```mush
+    isregexp(<string>)
+    ```
+
+    **Description**
+
+    Returns `1` if `<string>` is a syntactically valid regular expression, `0` if it is not. Use this to validate user-supplied patterns before passing them to other regexp functions.
+
+    **Example**
+    ```mush
+    think isregexp(foo.*)
+    ```
+    ```text
+    1
+    ```
+    ```mush
+    think isregexp([unclosed)
+    ```
+    ```text
+    0
+    ```
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,229 @@
+---
+title: "Communication Functions in SharpMUSH"
+description: "Reference for SharpMUSH communication functions: send messages to players, rooms, zones, and descriptors, and deliver out-of-band GMCP data or formatted speech."
+---
+
+Communication functions are side-effect functions that deliver messages to objects, rooms, zones, or network connections. They return nothing (or a count of recipients for `oob()`). The `NS*` variants ("no-spoof") suppress the automatic `[Name] emits:` prefix that the standard versions add when a non-player object emits; this makes the output appear to come directly from the server rather than from an object.
+
+## Sending to players
+
+<AccordionGroup>
+  <Accordion title="pemit() / nspemit()">
+    **Syntax**
+    ```mush
+    pemit(<object list|port numbers>, <message>)
+    nspemit(<object list|port numbers>, <message>)
+    ```
+
+    **Description**
+
+    Sends `<message>` to each object in `<object list>`, equivalent to `@pemit/list`. With port numbers instead of dbrefs, the message is sent to those specific network ports, equivalent to `@pemit/port/list`.
+
+    `pemit()` respects page-locks and the `HAVEN` flag on players. `nspemit()` behaves like `@nspemit/list` and omits the object-name prefix.
+
+    **Example**
+    ```mush
+    think pemit(%#, You feel a chill.)
+    ```
+  </Accordion>
+
+  <Accordion title="prompt() / nsprompt()">
+    **Syntax**
+    ```mush
+    prompt(<object list>, <message>)
+    nsprompt(<object list>, <message>)
+    ```
+
+    **Description**
+
+    Works like `pemit()` but appends a telnet `GOAHEAD` to the message, signaling to supporting clients that input is now expected. Equivalent to `@prompt`. `nsprompt()` is the no-spoof variant.
+
+    **Example**
+    ```mush
+    think prompt(%#, Enter your choice:)
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Sending to rooms
+
+<AccordionGroup>
+  <Accordion title="emit() / nsemit()">
+    **Syntax**
+    ```mush
+    emit(<message>)
+    nsemit(<message>)
+    ```
+
+    **Description**
+
+    Sends `<message>` to every object in the caller's current room, equivalent to `@emit`. `nsemit()` is the no-spoof variant, behaving like `@nsemit`.
+
+    **Example**
+    ```mush
+    think emit(The lights flicker and go dark.)
+    ```
+  </Accordion>
+
+  <Accordion title="oemit() / nsoemit()">
+    **Syntax**
+    ```mush
+    oemit([<room>/]<object> [... <object>], <message>)
+    nsoemit([<room>/]<object> [... <object>], <message>)
+    ```
+
+    **Description**
+
+    Sends `<message>` to all objects in `<room>` (defaults to the location of the listed objects) **except** the listed objects themselves. Equivalent to `@oemit`. `nsoemit()` is the no-spoof variant.
+
+    **Example**
+    ```mush
+    think oemit(%#, %N leaves the room.)
+    ```
+  </Accordion>
+
+  <Accordion title="remit() / nsremit()">
+    **Syntax**
+    ```mush
+    remit(<object list>, <message>)
+    nsremit(<object list>, <message>)
+    ```
+
+    **Description**
+
+    Sends `<message>` to the **contents** of each object in `<object list>`, equivalent to `@remit/list`. `nsremit()` is the no-spoof variant.
+
+    **Example**
+    ```mush
+    think remit(here, The ground shakes beneath your feet.)
+    ```
+  </Accordion>
+
+  <Accordion title="lemit() / nslemit()">
+    **Syntax**
+    ```mush
+    lemit(<message>)
+    nslemit(<message>)
+    ```
+
+    **Description**
+
+    Sends `<message>` to the caller's **outermost** room (the top-level location), equivalent to `@lemit`. `nslemit()` is the no-spoof variant.
+
+    **Example**
+    ```mush
+    think lemit(A distant rumble echoes through the area.)
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Sending to zones
+
+<AccordionGroup>
+  <Accordion title="zemit() / nszemit()">
+    **Syntax**
+    ```mush
+    zemit(<zone>, <message>)
+    nszemit(<zone>, <message>)
+    ```
+
+    **Description**
+
+    Sends `<message>` to every room `@chzone`'d to `<zone>`, equivalent to `@zemit`. `nszemit()` is the no-spoof variant.
+
+    **Example**
+    ```mush
+    think zemit(#42, An alarm sounds throughout the facility.)
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Advanced messaging
+
+<AccordionGroup>
+  <Accordion title="message()">
+    **Syntax**
+    ```mush
+    message(<recipients>, <message>, [<object>/]<attribute>[, <arg0>[, ..., <arg9>][, <switches>]])
+    ```
+
+    **Description**
+
+    The function form of `@message/silent`. Sends `<message>` to `<recipients>`, but first passes it through `<attribute>` for formatting. If the attribute exists and returns a non-empty value, that value is sent instead of `<message>`.
+
+    `<switches>` is a space-separated list of one or more of `nospoof`, `spoof`, `oemit`, and `remit`, and changes the delivery mode accordingly. All ten `<arg>` arguments (even if empty) must be provided to use `<switches>`.
+
+    **Examples**
+    ```mush
+    &formatter #123=Formatted> [iter(%0, capstr(%i0))]
+    think message(me, Default> foo bar baz, #123/formatter, foo bar baz)
+    ```
+    ```text
+    Formatted> Foo Bar Baz
+    ```
+    ```mush
+    think message(here, default, #123/formatter, backwards compatability is annoying,,,,,,,,,,remit)
+    ```
+    ```text
+    Formatted> Backwards Compatability Is Annoying
+    ```
+  </Accordion>
+
+  <Accordion title="oob()">
+    **Syntax**
+    ```mush
+    oob(<players>, <package>[, <message>])
+    ```
+
+    **Description**
+
+    Sends an out-of-band message using the General MUD Communication Protocol (GMCP) or a WebSocket connection. Returns the number of descriptors the message was delivered to, or a string beginning with `#-1` on error.
+
+    - `<players>` — space-separated list of player names or dbrefs. Names containing spaces must be in quotes.
+    - `<package>` — the GMCP package/message type name.
+    - `<message>` — optional JSON-formatted payload. Use `json()` to build valid JSON.
+
+    You must be a wizard or have the `Send_OOB` power to send to anyone other than yourself.
+
+    **Example**
+    ```mush
+    think oob(%#, Char.Vitals, json(object, hp, json(number,100), maxhp, json(number,100)))
+    ```
+  </Accordion>
+
+  <Accordion title="speak() / speakpenn()">
+    **Syntax**
+    ```mush
+    speak(<speaker>, <string>[, <say string>[, [<transform obj>/]<transform attr>[, [<isnull obj>/]<isnull attr>[, <open>[, <close>]]]]])
+    ```
+
+    **Description**
+
+    Formats `<string>` as speech from `<speaker>`. If `<speaker>` begins with `&`, the rest of the string is used as the speaker's name directly (useful for NPCs or custom titles). Otherwise, the object's name is looked up.
+
+    With only `<speaker>` and `<string>`, the output follows these rules:
+
+    | `<string>` starts with | Result |
+    |---|---|
+    | `:<pose>` | `<name> <pose>` |
+    | `;<pose>` | `<name><pose>` (no space) |
+    | `\|<emit>` | `<emit>` (raw emit, no name) |
+    | anything else | `<name> says, "<string>"` |
+
+    `<say string>` overrides `"says,"`. The `<transform attr>` receives the speech text and can return a modified version (useful for language code). `<isnull attr>` is called when the transform returns empty.
+
+    **Example**
+    ```mush
+    think speak(me, Hello there!)
+    ```
+    ```text
+    YourName says, "Hello there!"
+    ```
+    ```mush
+    think speak(&The Oracle, :speaks in riddles.)
+    ```
+    ```text
+    The Oracle speaks in riddles.
+    ```
+  </Accordion>
+</AccordionGroup>

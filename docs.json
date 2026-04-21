@@ -1,122 +1,156 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "SharpMUSH Guide",
+  "theme": "maple",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#2E7D6B",
+    "light": "#4CAF96",
+    "dark": "#1A4D42"
   },
-  "favicon": "/favicon.svg",
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/SharpMUSH/SharpMUSH.Guide"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/SharpMUSH/SharpMUSH.Guide"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Introduction",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "introduction",
+              "historical-context"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Guides",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
-            ]
-          },
-          {
-            "group": "Writing content",
-            "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
-            ]
-          },
-          {
-            "group": "AI tools",
-            "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "guides/code-style",
+              "guides/examples"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Command Reference",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Overview",
             "pages": [
-              "api-reference/introduction"
+              "commands/index",
+              "commands/special-syntax"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Basic Commands",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "commands/communication",
+              "commands/movement",
+              "commands/objects",
+              "commands/information",
+              "commands/socket-commands"
+            ]
+          },
+          {
+            "group": "@ Commands",
+            "pages": [
+              "commands/at-building",
+              "commands/at-attributes",
+              "commands/at-general",
+              "commands/at-wizard"
+            ]
+          },
+          {
+            "group": "Locks & Permissions",
+            "pages": [
+              "commands/locking",
+              "commands/flags",
+              "commands/flag-permissions"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Function Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "functions/index",
+              "functions/function-types"
+            ]
+          },
+          {
+            "group": "Data & Logic",
+            "pages": [
+              "functions/list-functions",
+              "functions/string-functions",
+              "functions/math-functions",
+              "functions/boolean-functions",
+              "functions/utility-functions"
+            ]
+          },
+          {
+            "group": "Object & World",
+            "pages": [
+              "functions/dbref-functions",
+              "functions/attribute-functions",
+              "functions/information-functions",
+              "functions/connection-functions"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "functions/json-functions",
+              "functions/sql-functions",
+              "functions/regular-expression-functions",
+              "functions/time-functions",
+              "functions/communication-functions"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Configuration",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "configuration/index"
+            ]
+          },
+          {
+            "group": "Server Settings",
+            "pages": [
+              "configuration/network",
+              "configuration/database",
+              "configuration/limits",
+              "configuration/logging"
+            ]
+          },
+          {
+            "group": "Game Settings",
+            "pages": [
+              "configuration/cosmetic",
+              "configuration/costs",
+              "configuration/flags",
+              "configuration/chat",
+              "configuration/commands-config",
+              "configuration/functions-config",
+              "configuration/attributes-config"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

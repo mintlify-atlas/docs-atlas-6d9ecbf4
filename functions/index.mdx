@@ -1,0 +1,302 @@
+---
+title: 'SharpMUSH Softcode Functions: A Complete Overview'
+description: "How SharpMUSH softcode functions work: call syntax, argument passing, list delimiters, q-registers, and the key functions every softcoder needs."
+---
+
+Functions are the primary tool for data manipulation in SharpMUSH softcode. Unlike commands (which start with `@` and trigger side effects), functions are expressions that evaluate to a value and can be composed together freely. Wherever the parser evaluates text, you can embed a function call using square brackets: `[func(arg1, arg2)]`. The brackets force evaluation and allow the result to be concatenated with surrounding text. You can nest functions to arbitrary depth — the inner function's result becomes the argument to the outer function.
+
+## How functions are called
+
+The general call form is `FUNCTION(arg1, arg2, ...)`. Arguments are separated by commas. The brackets `[...]` around a call are only required when the call appears inside a larger string that must be parsed (such as an attribute value) — in a pure function context such as `think`, the brackets are optional.
+
+<CodeGroup>
+
+```mush nested function call
+say first(rest(This is a nice day))
+```
+
+```text output
+You say, "is"
+```
+
+</CodeGroup>
+
+<CodeGroup>
+
+```mush using v() to read attributes
+@va me=This is a
+@vb me=nice day
+say first(rest(v(va) [v(vb)]))
+```
+
+```text output
+You say, "is"
+```
+
+</CodeGroup>
+
+<Note>
+  Square brackets are used for grouping and string concatenation. You can place `[func()]` anywhere in a string and the result will be inserted at that position. Extra layers of brackets do not cause errors but are rarely needed.
+</Note>
+
+## Built-in functions vs. @functions
+
+There are two kinds of functions in SharpMUSH:
+
+- **Built-in functions** — written in the game's hardcode (C#) and available to all players.
+- **Global user functions (@functions)** — written in softcode and registered globally with the `@function` command. Both types are called in exactly the same way.
+
+Use `@list/functions` in-game to see every function currently registered, and `@function` (with no arguments) to list only the custom global softcode functions.
+
+## Functions and lists
+
+Many functions accept a `<list>` argument. By default, list elements are separated by spaces. Most list functions accept an optional `<delimiter>` argument so you can work with other separators, such as `;` or `|`. This lets you safely pass lists that contain spaces without them being misinterpreted as element boundaries.
+
+<CodeGroup>
+
+```mush space-separated list
+say map(times_two, 5 4 3 2 1)
+```
+
+```text output
+You say, "10 8 6 4 2"
+```
+
+</CodeGroup>
+
+<CodeGroup>
+
+```mush semicolon-delimited list
+say map(times_two, 1;2;3;4;5, ;)
+```
+
+```text output
+You say, "2;4;6;8;10"
+```
+
+</CodeGroup>
+
+## Q-registers: the softcode variable system
+
+SharpMUSH provides a set of named local registers called **q-registers**. Registers are set with `setq()` or `setr()` and read back with `r()` or the `%qX` substitution. Register names are case-insensitive and can be a single character (`%q0`–`%q9`, `%qa`–`%qz`) or an arbitrary longer name accessed as `%q<NAME>`.
+
+| Function / Substitution | Purpose |
+|---|---|
+| `setq(name, value)` | Store a value; returns empty string |
+| `setr(name, value)` | Store a value; returns the value stored |
+| `r(name)` | Read back a register value |
+| `%qX` | Inline substitution for single-character registers |
+| `%q<NAME>` | Inline substitution for multi-character register names |
+| `letq(name, value, expr)` | Temporarily set registers, evaluate expr, then restore |
+| `ulocal(obj/attr, ...)` | Call an attribute while isolating q-register state |
+
+<Note>
+  Register names are case-insensitive: `setq(A, foo)` and `setq(a, foo)` set the same register, and `%qA` and `%qa` both read it back.
+</Note>
+
+<CodeGroup>
+
+```mush setq and setr examples
+think setr(A, 1):[letq(A, 2, %qA)]:%qA
+```
+
+```text output
+1:2:1
+```
+
+</CodeGroup>
+
+The `r()` function is not limited to q-registers — it can also read call-stack arguments (`args`), the current `iter()` element (`iter`), `switch()` context (`switch`), and regexp capture groups (`regexp`) by passing a `<type>` as the second argument.
+
+## Key functions every developer should know
+
+<AccordionGroup>
+  <Accordion title="u() / ufun() — call a user-defined attribute as a function">
+    `ufun([<object>/]<attribute>[, <arg0>, ..., <arg29>])`
+
+    Evaluates an attribute on an object and returns the result. Up to 30 arguments can be passed; they arrive in the attribute as `%0`–`%9` and `v(10)`–`v(29)`. `u()` is an alias for `ufun()` provided for TinyMUSH compatibility.
+
+    ```mush
+    &DOUBLE me=mul(%0, 2)
+    say u(double, 7)
+    ```
+
+    ```text
+    You say, "14"
+    ```
+  </Accordion>
+
+  <Accordion title="iter() — transform every element in a list">
+    `iter(<list>, <pattern>[, <delimiter>[, <output separator>]])`
+
+    Evaluates `<pattern>` once for each word in `<list>`, replacing `##` with the current word and `#@` with its position. Use `%iL` (the outermost iter substitution) or `itext()` for safe access inside nested iters.
+
+    ```mush
+    say iter(1 2 3 4 5, mul(##, ##))
+    ```
+
+    ```text
+    You say, "1 4 9 16 25"
+    ```
+  </Accordion>
+
+  <Accordion title="map() — apply an attribute to each list element">
+    `map([<object>/]<attribute>, <list>[, <delim>[, <osep>]])`
+
+    Like `iter()`, but the element is passed as `%0` and its position as `%1` to the named attribute rather than inlining a pattern. This is slightly more efficient than an equivalent `iter()`/`ulambda()` call.
+
+    ```mush
+    &TIMES_TWO me=mul(%0, 2)
+    say map(times_two, 5 4 3 2 1)
+    ```
+
+    ```text
+    You say, "10 8 6 4 2"
+    ```
+  </Accordion>
+
+  <Accordion title="filter() / filterbool() — keep matching list elements">
+    `filter([<obj>/]<attr>, <list>[, <delimiter>[, <osep>[, ..., <argN>]]])`
+
+    Returns only the elements of `<list>` for which the named attribute returns `1` (filter) or any boolean-true value (filterbool). The tested element is passed to the attribute as `%0`.
+
+    ```mush
+    &IS_ODD test=mod(%0, 2)
+    say filter(test/is_odd, 1 2 3 4 5 6)
+    ```
+
+    ```text
+    You say, "1 3 5"
+    ```
+  </Accordion>
+
+  <Accordion title="fold() — reduce a list to a single value">
+    `fold([<obj>/]<attr>, <list>[, <base case>[, <delimiter>]])`
+
+    Folds a list through a user-defined function. Without a base case, the first two elements are passed as `%0` and `%1`; the result of each call becomes `%0` for the next. With a base case, it is used as the initial `%0`. The call count (starting from 0) is available as `%2`.
+
+    ```mush
+    &ADD me=add(%0, %1)
+    say fold(add, 1 2 3 4 5)
+    ```
+
+    ```text
+    You say, "15"
+    ```
+  </Accordion>
+
+  <Accordion title="setq() / setr() — store values in registers">
+    `setq(<register>, <string>[, ..., <registerN>, <stringN>])`
+    `setr(<register>, <string>[, ..., <registerN>, <stringN>])`
+
+    Store strings in named q-registers. `setq()` returns an empty string (pure side effect). `setr()` returns the value stored in the first register listed. Multiple register/value pairs can be set in a single call; all arguments are evaluated before any register is written.
+
+    ```mush
+    think [setq(0, hello)][setq(1, world)]%q0 %q1
+    ```
+
+    ```text
+    hello world
+    ```
+  </Accordion>
+
+  <Accordion title="r() — read a register by name">
+    `r(<register>[, <type>])`
+
+    Reads back a register value. The optional `<type>` argument selects the register set: `qregisters` (default), `args` (call-stack `%0`–`%9`), `iter`, `switch`, or `regexp`.
+
+    ```mush
+    think [setq(myvar, 42)][r(myvar)]
+    ```
+
+    ```text
+    42
+    ```
+  </Accordion>
+
+  <Accordion title="v() — read an attribute or %-substitution by name">
+    `v(<variable>)` | `v(<integer>)` | `v(<attribute>)`
+
+    The first form returns the value of a `%`-substitution variable (`0`–`9`, `#`, `@`, `!`, `n`, `l`, `c`). The second reads up to 30 call-stack registers (`v(0)` through `v(29)`). The third form is equivalent to `get(me/<attribute>)` and is slightly more efficient.
+
+    ```mush
+    @va me=Hello
+    think v(va)
+    ```
+
+    ```text
+    Hello
+    ```
+  </Accordion>
+
+  <Accordion title="letq() — temporarily scope register values">
+    `letq([<reg1>, <value1>, ..., <regN>, <valueN>,] <expr>)`
+
+    Saves the listed registers, sets them to new values, evaluates `<expr>`, then restores the originals. Registers not listed are not restored. The new values are only visible inside `<expr>`.
+
+    ```mush
+    think setr(A, 1):[letq(A, 2, %qA)]:%qA
+    ```
+
+    ```text
+    1:2:1
+    ```
+  </Accordion>
+
+  <Accordion title="ulocal() — call an attribute with isolated registers">
+    `ulocal([<object>/]<attribute>[, <arg0>, ..., <arg29>])`
+
+    Like `ufun()`, but saves and restores all global q-registers (`%q0`–`%q9`, `%qa`–`%qz`) around the call. Use this when evaluating code on untrusted objects that might overwrite your registers.
+  </Accordion>
+</AccordionGroup>
+
+## Browse functions by category
+
+<CardGroup cols={2}>
+  <Card title="List functions" icon="list" href="/functions/list-functions">
+    Manipulate word lists — `revwords()`, `first()`, `rest()`, `lsearch()`, `sort()`, and more.
+  </Card>
+  <Card title="String functions" icon="text-cursor" href="/functions/string-functions">
+    Transform strings — `escape()`, `flip()`, `lcstr()`, `ucstr()`, `trim()`, and more.
+  </Card>
+  <Card title="Math functions" icon="calculator" href="/functions/math-functions">
+    Numeric operations — `add()`, `div()`, `mod()`, `mul()`, `sqrt()`, and more.
+  </Card>
+  <Card title="Boolean functions" icon="toggle-left" href="/functions/boolean-functions">
+    Logical tests that return 0 or 1 — `or()`, `and()`, `not()`, `xor()`, and more.
+  </Card>
+  <Card title="Utility functions" icon="wrench" href="/functions/utility-functions">
+    General utilities — `isint()`, `comp()`, `default()`, `switch()`, and more.
+  </Card>
+  <Card title="Dbref functions" icon="database" href="/functions/dbref-functions">
+    Inspect the object database — `loc()`, `lexits()`, `contents()`, `owner()`, and more.
+  </Card>
+  <Card title="Attribute functions" icon="tag" href="/functions/attribute-functions">
+    Read and invoke attributes — `get()`, `u()`, `ufun()`, `ulocal()`, `xget()`, and more.
+  </Card>
+  <Card title="Information functions" icon="info" href="/functions/information-functions">
+    Query object properties — `flags()`, `money()`, `name()`, `type()`, and more.
+  </Card>
+  <Card title="Connection functions" icon="wifi" href="/functions/connection-functions">
+    Inspect player connections — `conn()`, `idle()`, `ipaddr()`, `doing()`, and more.
+  </Card>
+  <Card title="JSON functions" icon="braces" href="/functions/json-functions">
+    Create and manipulate JSON — `json()`, `json_get()`, `json_map()`, `json_set()`, and more.
+  </Card>
+  <Card title="SQL functions" icon="server" href="/functions/sql-functions">
+    Query external databases — `sql()`, `sqlescape()`, `sqlrows()`, and more.
+  </Card>
+  <Card title="Regular expression functions" icon="regex" href="/functions/regular-expression-functions">
+    Pattern matching — `regmatch()`, `regedit()`, `regrab()`, `regsub()`, and more.
+  </Card>
+  <Card title="Time functions" icon="clock" href="/functions/time-functions">
+    Format and convert time — `time()`, `convsecs()`, `convtime()`, `secs()`, and more.
+  </Card>
+  <Card title="Communication functions" icon="message-square" href="/functions/communication-functions">
+    Send output to objects — `pemit()`, `oemit()`, `remit()`, `cemit()`, and more.
+  </Card>
+</CardGroup>
+
+<Tip>
+  Use `@list/functions` in-game to see the full live list of every built-in and custom global function available on your server.
+</Tip>

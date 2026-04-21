@@ -1,0 +1,260 @@
+---
+title: "Special Syntax Characters in SharpMUSH Commands"
+description: "Reference for all special single-character command prefixes in SharpMUSH: say, pose, semipose, emit, attribute-set, null, no-eval, and debug prefixes."
+---
+
+SharpMUSH recognizes several single-character prefixes that expand into full commands, saving keystrokes for the most common actions. These characters — `"`, `:`, `;`, `\`, `&`, `@@`, `]`, and `}` — are parsed before normal command lookup and can be combined with the standard `/noeval` switch or with each other. Understanding them is essential for both everyday play and writing efficient Softcode.
+
+<Tabs>
+  <Tab title='"  say'>
+    ## `"` — say shortcut
+
+    **Syntax:** `"<message>` or `say[/noeval] <message>`
+
+    The double-quote prefix is shorthand for the `say` command. It speaks `<message>` out loud, wrapping the text in double-quotes for everyone in the room to see.
+
+    If you have a `SPEECHMOD` attribute set, it is evaluated with `<message>` passed as `%0` and `"` (a double-quote) passed as `%1`. The result is shown instead of `<message>`, as long as it evaluates to a non-empty string.
+
+    If `<message>` begins with a double-quote and the `chat_strip_quote` `@config` option is on, the leading `"` will be stripped before display.
+
+    The `/noeval` switch prevents `<message>` from being evaluated.
+
+    ```mush
+    "Hello, world!
+    ```
+    ```text
+    You say, "Hello, world!"
+    ```
+
+    <Tip>
+      Use `say/noeval` (or equivalently `]"`) when you want to say a string that contains square brackets without triggering function evaluation.
+    </Tip>
+
+    **See also:** `pose`, `whisper`, `@speechmod`, `@emit`, `page`
+  </Tab>
+  <Tab title=':  pose'>
+    ## `:` — pose shortcut
+
+    **Syntax:** `:<action>` or `pose[/noeval] <action>`
+
+    The colon prefix is shorthand for the `pose` command. It displays your name followed by a space and then `<action>` to everyone in the room — no quotation marks are added.
+
+    If you have a `SPEECHMOD` attribute set, it is evaluated with `<action>` as `%0` and `:` as `%1`. The result is used instead of `<action>`, as long as it returns a non-empty string.
+
+    The `/noeval` switch stops `<action>` from being evaluated.
+
+    ```mush
+    pose waves.
+    ```
+    ```text
+    Bob waves.
+    ```
+
+    ```mush
+    :laughs out loud.
+    ```
+    ```text
+    Bob laughs out loud.
+    ```
+
+    **See also:** `say`, `semipose`, `;`, `@emit`, `@speechmod`
+  </Tab>
+  <Tab title=';  semipose'>
+    ## `;` — semipose shortcut
+
+    **Syntax:** `;<action>` or `semipose[/noeval] <action>` or `pose/nospace[/noeval] <action>`
+
+    The semicolon prefix is shorthand for the `semipose` command (equivalent to `pose/nospace`). It displays your name immediately followed by `<action>` with **no space** between them — useful for possessives and contractions.
+
+    If you have a `SPEECHMOD` attribute set, it is evaluated with `<action>` as `%0` and `;` as `%1`. The result is used instead of `<action>`, as long as it returns a non-empty string.
+
+    The `/noeval` switch stops `<action>` from being evaluated.
+
+    ```mush
+    ;'s laughing on the inside.
+    ```
+    ```text
+    Bob's laughing on the inside.
+    ```
+
+    <Info>
+      The difference between `:` and `;` is a single space. Use `;` when `<action>` starts with punctuation like `'s`, `'re`, or `!`.
+    </Info>
+
+    **See also:** `say`, `pose`, `:`, `@emit`, `@speechmod`
+  </Tab>
+  <Tab title='\  @emit'>
+    ## `\` — @emit shortcut
+
+    **Syntax:** `\<message>` or `@emit[/<switch>] <message>`
+
+    The backslash prefix is shorthand for `@emit`. It sends `<message>` to everyone in your current location with **nothing added** — not your name, not quotation marks.
+
+    If you have a `SPEECHMOD` attribute set, it is evaluated with `<message>` as `%0` and `|` as `%1`. The result is shown instead of `<message>`, as long as it evaluates to a non-empty string.
+
+    Available switches:
+
+    - `/noeval` — prevents the MUSH from evaluating `<message>`.
+    - `/spoof` — causes nospoof notifications to show the enactor's dbref instead of the executor's dbref. Requires control over the enactor or the `Can_spoof` power.
+
+    ```mush
+    \The lights flicker and go out.
+    ```
+    ```text
+    The lights flicker and go out.
+    ```
+
+    <Warning>
+      `@emit` requires appropriate permissions. Players without the `Can_spoof` power cannot use `/spoof` on objects they do not control.
+    </Warning>
+
+    **See also:** `@nsemit`, `emit()`, `@pemit`, `@remit`, `@oemit`, `@lemit`, `@zemit`, `@cemit`, `@speechmod`, `NOSPOOF`, `SPOOFING`
+  </Tab>
+  <Tab title='& @_  attrib_set'>
+    ## `&` and `@_` — attribute-set shortcut
+
+    **Syntax:** `&<attr> <object>[=<value>]` or `@_<attr> <object>[=<value>]`
+
+    The `&` and `@_` prefixes set or clear an attribute on an object. When entered directly from a client, they do **not** evaluate `<value>` — the value is stored as-is.
+
+    Omitting `=<value>` clears the attribute.
+
+    ```mush
+    &DESCRIPTION me=A tall figure in a dark coat.
+    ```
+
+    ```mush
+    &DESCRIPTION me=
+    ```
+
+    <Info>
+      `ATTRIB_SET` is the internal command that powers `&attr` and `@_attr` setting. It cannot be called directly, but it can be restricted or `@hook`'d to change the behavior of attribute setting.
+    </Info>
+
+    **See also:** `@set`, `attrib_set()`
+  </Tab>
+  <Tab title='@@  null'>
+    ## `@@` — null command
+
+    **Syntax:** `@@ [<text>]`
+
+    The `@@` command does nothing. It does not evaluate its input or show any messages to the executor. Its primary use is as a **comment** inside Softcode attribute chains separated by `;`.
+
+    ```mush
+    @va me=$testing: @emit Test ; @@ Just a test ; @vb me=Testing
+    ```
+
+    In the example above, `@@ Just a test` is a human-readable comment that the server silently ignores at runtime.
+
+    <Tip>
+      Use `@@` to annotate multi-step command sequences stored in attributes, making them easier to read and maintain without affecting execution.
+    </Tip>
+
+    **See also:** `@@()`, `null()`
+  </Tab>
+  <Tab title=']  no-eval'>
+    ## `]` — no-eval prefix
+
+    **Syntax:** `]<command> <args>`
+
+    The `]` prefix can be placed before **any** command to instruct the MUSH not to evaluate the arguments. This is equivalent to the `/noeval` switch available on some commands, but applies universally.
+
+    Without `]`, square brackets trigger function evaluation:
+
+    ```mush
+    say [add(1,1)]
+    ```
+    ```text
+    You say, "2"
+    ```
+
+    With `\` escaping (per-bracket):
+
+    ```mush
+    say \[add(1,1)\]
+    ```
+    ```text
+    You say, "[add(1,1)]"
+    ```
+
+    With `]` prefix (no escaping needed):
+
+    ```mush
+    ]say [add(1,1)]
+    ```
+    ```text
+    You say, "[add(1,1)]"
+    ```
+
+    Works with the `"` shorthand too:
+
+    ```mush
+    ]"[add(1,1)]
+    ```
+    ```text
+    You say, "[add(1,1)]"
+    ```
+
+    ### Preventing evaluation in $-commands
+
+    `]` is especially useful when passing user input to `$`-commands without evaluating that input, or when storing unevaluated code in attributes.
+
+    Given this attribute:
+
+    ```mush
+    &test Tester=$test *: @pemit %#=I got: %0
+    ```
+
+    Normal evaluation expands `%n` in the user's input:
+
+    ```mush
+    test My name is %n.
+    ```
+    ```text
+    I got: My name is Wiggles.
+    ```
+
+    Using `]` prevents the user's input from being evaluated:
+
+    ```mush
+    ]test My name is %n.
+    ```
+    ```text
+    I got: My name is %n.
+    ```
+
+    You can also prevent evaluation inside the `$`-command itself:
+
+    ```mush
+    &test Tester=$test *: ]@pemit %#=I got: %0
+    ```
+
+    ```mush
+    test My name is %n.
+    ```
+    ```text
+    I got: %0
+    ```
+
+    In the last example, `%0` would evaluate to `My name is Wiggles.` because the user's input was already evaluated when the `$`-pattern matched — but the `@pemit` was told not to evaluate its own arguments, so `%0` is displayed literally.
+
+    **See also:** `lit()`, `decompose()`, `escape()`, `@command`, `}`
+  </Tab>
+  <Tab title='}  debug'>
+    ## `}` — debug prefix
+
+    **Syntax:** `}<command> <args>`
+
+    The `}` prefix can be placed before **any** command to show debug output when that command is evaluated — the same information you would see if you had the `DEBUG` flag set on your character. Debug output is also shown for any `$`-commands triggered as a result of the command.
+
+    ```mush
+    }say Hello!
+    ```
+
+    <Info>
+      For debug output to appear for triggered `$`-commands on other objects, you must either **control** the object those commands are on, or be listed in that object's `DEBUGFORWARDLIST` attribute.
+    </Info>
+
+    **See also:** `DEBUG`, `]`
+  </Tab>
+</Tabs>

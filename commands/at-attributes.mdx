@@ -1,0 +1,330 @@
+---
+title: "@ Attribute Commands: Set and Manage Attributes"
+description: "Reference for SharpMUSH @ attribute commands: @set, @attribute, @wipe, @edit, @cpattr, @mvattr, @lock, @trigger, and @include with syntax and examples."
+---
+
+Attribute commands let you read and write the data stored on objects. `@set` is the general-purpose tool for setting flags and attribute values. The commands that follow cover the full lifecycle of attributes: creating and defining them in the attribute table (`@attribute`), clearing them (`@wipe`), editing them in place (`@edit`), copying or moving them between objects (`@cpattr`, `@mvattr`), restricting access to them (`@lock`), running code stored in them (`@trigger`, `@include`), and ensuring that important setup code runs at startup (`@startup`).
+
+<AccordionGroup>
+  <Accordion title="@set — set flags or attribute values">
+    **Syntax**
+
+    ```mush
+    @set <object>=[!]<flag> [[!]<flag> ...]
+    @<pre-defined attribute> <object>=<value>
+    @set <object>=<attribute>:<value>
+    @set <object>/<attribute>=[!]<attrflag>
+    ```
+
+    **Form 1 — set or unset flags**
+
+    Sets (or unsets with `!`) one or more flags on `<object>`. Flags may be specified by full name (recommended) or by flag character. Flags are processed in the order supplied.
+
+    ```mush
+    @set me=VISUAL
+    @set box=!DARK
+    ```
+
+    **Form 2 — set a pre-defined attribute**
+
+    Sets a standard attribute on `<object>`.
+
+    ```mush
+    @fail Heavy Box=You can't pick that up.
+    ```
+
+    **Form 3 — set an arbitrary attribute**
+
+    Sets any attribute with a value on `<object>`. You can also use `&<attribute> <object>=<value>` for this. The difference is that `@set` always evaluates `<value>` before setting it, while the `&` form does not evaluate when entered directly from a client (which is usually what you want).
+
+    ```mush
+    @set Test Object=random:This is a random attribute.
+    &random Test Object=This is a random attribute.
+    ```
+
+    **Form 4 — set or unset attribute flags**
+
+    Sets (or unsets) an attribute flag on the specified attribute.
+
+    ```mush
+    @set me/DESC=VISUAL
+    @set me/DESC=!INHERIT
+    ```
+  </Accordion>
+
+  <Accordion title="@attribute — manage the attribute table">
+    **Syntax**
+
+    ```mush
+    @attribute <attrib>
+    @attribute/access[/retroactive] <attrib>=<flag list>
+    @attribute/delete <attrib>
+    @attribute/rename <attrib>=<new name>
+    @attribute/decompile[/retroactive] [<pattern>]
+    @attribute/limit <attrib>=<regexp pattern>
+    @attribute/enum [<delim>] <attrib>=<list of choices>
+    ```
+
+    Displays and modifies the MUSH's standard attribute table. Use `@list/attribs` to see all standard attributes. Changes to the attribute table are saved across reboots and do not need to be placed in `@startup`.
+
+    **Form 1 — display info**
+
+    Shows the full name, attribute flags, and the dbref of the object that added `<attrib>` to the table.
+
+    **`/access`** — adds `<attrib>` as a new standard attribute with the default flags `<flag list>`. Use `none` if you want no default flags. If the attribute already exists, modifies its default flags.
+
+    **`/retroactive`** (with `/access`) — `@atrchown`s all existing copies to the running player and applies the new `<flag list>`.
+
+    **`/delete`** — removes a standard attribute from the table.
+
+    **`/rename`** — renames a standard attribute.
+
+    **`/decompile`** — prints `@attribute/access` commands needed to recreate the attribute table on another MUSH. If `/retroactive` is included, that switch appears in the output. Limit output with an optional `<pattern>`.
+
+    **`/limit`** — restricts all new values for `<attrib>` to those matching a case-insensitive regexp. Use `(?-i)` to make the pattern case-sensitive.
+
+    **`/enum`** — restricts all new values to an item in a list, with optional partial matching. Default delimiter is a space.
+
+    Only Wizards can modify the attribute table.
+
+    **Examples**
+
+    ```mush
+    @attribute/enum sex=male female
+    @attribute/enum | race=Wookie|Indy 500
+    @attribute/limit score=^\\d+$
+    ```
+  </Accordion>
+
+  <Accordion title="@wipe — clear attributes from an object">
+    **Syntax**
+
+    ```mush
+    @wipe <object>[/<attribute pattern>]
+    ```
+
+    Clears attributes from `<object>`. Wizard-only attributes and attributes not controlled by the object's owner (locked attributes owned by someone else) are protected. Only God may wipe wizard-only attributes. The `SAFE` flag protects objects from `@wipe`.
+
+    If no `<pattern>` is given, all eligible attributes are removed. If `<pattern>` is given, only matching attributes are removed.
+
+    When wiping an attribute that is the root of an attribute tree, all attributes in that tree are also removed.
+
+    **Examples**
+
+    ```mush
+    @wipe box
+    @wipe box/desc*
+    ```
+  </Accordion>
+
+  <Accordion title="@edit / @gedit — edit attribute contents">
+    **Syntax**
+
+    ```mush
+    @edit[/first][/check][/quiet] <object>/<attributes>=<search>, <replace>
+    @edit[/check][/quiet] <object>/<attributes>=$, <string to append>
+    @edit[/check][/quiet] <object>/<attributes>=^, <string to prepend>
+    @edit/regexp[/all][/nocase][/check][/quiet] <object>/<attributes>=<regexp>,<replace>
+    ```
+
+    Edits the contents of attributes without having to retype them entirely. All attributes whose names match the wildcard pattern `<attributes>` are searched for `<search>`, and each occurrence is replaced with `<replace>`.
+
+    Use `$` as `<search>` to append to attributes, and `^` to prepend.
+
+    `<search>` and `<replace>` are not evaluated, so special characters do not need to be escaped. If either contains commas, wrap the string in `{curly braces}`.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/first` | Replace only the first occurrence of `<search>` in each attribute |
+    | `/check` | Show what would change without altering attributes |
+    | `/quiet` | Show only a count of modified attributes instead of the full edited text |
+    | `/regexp` | Use regular expression replacement; `<replace>` is evaluated per match |
+    | `/all` | (with `/regexp`) Replace all matches per attribute instead of just the first |
+    | `/nocase` | (with `/regexp`) Make the regexp case-insensitive |
+
+    **Examples**
+
+    ```mush
+    &foo me=Block of text/Wed Feb 22 22:54:02 2012/#10010
+    @edit/regexp me/foo=^(.+)/([^/]+)/(#[0-9]+(?::[0-9]+)?)$, ucstr($1) -- [convtime($2)] -- [name($3)]
+    ```
+
+    ```text
+    FOO - Set: BLOCK OF TEXT -- 1329951242 -- Minion
+    ```
+
+    Replace a literal `^` with `v`:
+
+    ```mush
+    @edit/regexp me/bar=\^, v
+    ```
+  </Accordion>
+
+  <Accordion title="@cpattr / @mvattr — copy or move attributes">
+    **Syntax**
+
+    ```mush
+    @cpattr[/noflagcopy] <obj>/<attr>=<obj1>[/<attr1>][, ..., <objN>[/<attrN>]]
+    @mvattr[/noflagcopy] <obj>/<attr>=<obj1>[/<attr1>][, ..., <objN>[/<attrN>]]
+    ```
+
+    `@cpattr` copies the `<attr>` attribute from `<obj>` to each target object. By default the new attribute has the same name, but you can specify a different name per target.
+
+    `@mvattr` works the same way but also attempts to remove the original attribute after copying.
+
+    Attribute flags are copied as well unless `/noflagcopy` is given. Use `/noflagcopy` when copying from a non-standard attribute to a standard one.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/noflagcopy` | Do not copy attribute flags to the destination |
+
+    **Examples**
+
+    ```mush
+    @cpattr box/test=box/test1, cube/random, tribble/describe
+    ```
+
+    Copies `TEST` from `box` to `TEST1` on `box`, `RANDOM` on `cube`, and `DESCRIBE` on `tribble`.
+
+    ```mush
+    @cpattr box/test=cube
+    ```
+
+    Copies `TEST` from `box` to `TEST` on `cube`.
+  </Accordion>
+
+  <Accordion title="@lock — restrict access to an object">
+    **Syntax**
+
+    ```mush
+    @lock[/<switch>] <object>=<key>
+    ```
+
+    Locks `<object>` with a key that determines who or what can interact with it. There are many lock types, designated by the switch. The basic lock (no switch) controls who can pick up a thing or player, or traverse an exit.
+
+    When something passes the basic lock, `@success`/`@osuccess`/`@asuccess` messages and actions fire. Failure triggers `@failure`/`@ofailure`/`@afailure`.
+
+    Locks can be inherited from parents. By default, locks are set `no_inherit`, but this can be cleared using `@lset`. See `locktypes` for a list of lock types and `lockkeys` for available key types.
+
+    **Example**
+
+    ```mush
+    @lock here=me
+    @lock/teleport here=flag^WIZARD
+    ```
+  </Accordion>
+
+  <Accordion title="@startup — run actions when the MUSH restarts">
+    **Syntax**
+
+    ```mush
+    @startup <object>[=<action list>]
+    ```
+
+    Sets a list of actions on `<object>` that run whenever the MUSH restarts. This is essential for continuously running objects, and for setting up `@function`s and `@hook`s, which are not saved across restarts.
+
+    `@startup` is also triggered when an object is `@restart`ed or `@undestroy`ed.
+
+    <Note>
+      `@startup` attributes are never inherited from parent objects.
+    </Note>
+
+    **Example**
+
+    ```mush
+    @startup #5=@function/preserve myFn=#0/MYFN
+    ```
+  </Accordion>
+
+  <Accordion title="@trigger — queue an attribute's action list">
+    **Syntax**
+
+    ```mush
+    @trigger[/<switches>] <object>/<attribute>[=<arg0>, ..., <arg29>]
+    @trigger/match[/<switches>] <object>/<attribute>=<string>
+    ```
+
+    Queues the action list stored in an attribute. Arguments are available as `%0`–`%9` and `r(0,args)`–`r(29,args)`.
+
+    You must control `<object>`, or it must be `Link_OK` and share your owner, to trigger it. The triggered attribute is queued and executed by `<object>`, not by the caller.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/spoof` | Preserve the current enactor (`%#`) in the triggered attribute, if you control `<object>` |
+    | `/inline` | Run the triggered attribute immediately instead of queueing it |
+    | `/clearregs` | Clear Q-registers before triggering |
+    | `/nobreak` | (with `/inline`) `@break`/`@assert` in the triggered attribute will not propagate up |
+    | `/localize` | (with `/inline`) Prevent the triggered attribute from overriding your Q-registers |
+    | `/match` | Match `<string>` against the attribute's `$`-command or `^`-listen pattern |
+
+    `/inplace` is an alias for `/inline/localize/nobreak`.
+
+    **Examples**
+
+    ```mush
+    &GREET me=POSE waves hi.
+    @trigger me/GREET
+    ```
+
+    ```text
+    Cyclonus waves hi.
+    ```
+
+    ```mush
+    &GREET me=POSE waves to %0! ; say Hi there, %1.
+    @trigger me/GREET=Gears, Arcee
+    ```
+
+    ```text
+    Cyclonus waves to Gears.
+    You say, "Hi there, Arcee."
+    ```
+
+    Using `/match` to pass an input string instead of explicit arguments:
+
+    ```mush
+    &SLAP object=$slap *=*:@emit %n slaps %0 around with a %1
+    @trigger/match object/slap=slap himself=trout
+    ```
+
+    ```text
+    Walker slaps himself around with a trout
+    ```
+  </Accordion>
+
+  <Accordion title="@include — insert an attribute inline">
+    **Syntax**
+
+    ```mush
+    @include[/<switches>] <object>/<attribute>[=<arg1>,<arg2>,...]
+    ```
+
+    Inserts the contents of an attribute into the current action list in-place, without adding a new queue entry. Useful for sharing common code across multiple commands. The attribute must be visible to the enactor.
+
+    Any `^...:` or `$...:` prefix at the start of the attribute is ignored, so a shared attribute can also be used as a testable `$`-command.
+
+    Arguments provided to `@include` are substituted for `%0`, `%1`, etc. while the included list runs. The caller's environment is restored afterward.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/nobreak` | Prevent `@break`/`@assert` in the included attribute from stopping the calling action list |
+    | `/localize` | Save Q-registers before inclusion and restore them after |
+    | `/clearregs` | Clear all Q-registers before inclusion |
+
+    **Example**
+
+    ```mush
+    &CHECKS me=@assert [orflags(%#,Wr)]; @break [gt(words(lwho()),%0)]
+    &CMD1 me=$cmd *: @include me/CHECKS; @pemit %#=You passed.
+    &CMD2 me=$othercmd *: @include me/CHECKS; @@ Do something else...
+    ```
+  </Accordion>
+</AccordionGroup>

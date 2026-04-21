@@ -1,0 +1,246 @@
+---
+title: "Attribute Functions: Read, Evaluate, and Store"
+description: "SharpMUSH attribute functions for reading and evaluating object data: get, xget, eval, u, ufun, ulocal, lattr, hasattr, setq, r, and letq with examples."
+---
+
+Attribute functions let you read, evaluate, and manage data stored on objects. They cover everything from retrieving raw attribute strings with `get()` to calling user-defined functions with `ufun()`, listing attributes with `lattr()`, and working with q-registers for temporary storage during code execution.
+
+<AccordionGroup>
+  <Accordion title="get() / xget() — retrieve an attribute value">
+    **Syntax**
+
+    ```mush
+    get(<object>/<attribute>)
+    xget(<object>, <attribute>)
+    ```
+
+    Returns the string stored in `<object>`'s `<attribute>` without evaluating it. You must be able to examine the attribute. `get()` and `xget()` are identical apart from the argument separator.
+
+    **Example**
+
+    ```mush
+    &test me=This is [a test].
+    think get(me/test)
+    ```
+
+    ```text
+    This is [a test].
+    ```
+  </Accordion>
+
+  <Accordion title="eval() / get_eval() — evaluate an attribute">
+    **Syntax**
+
+    ```mush
+    eval(<object>, <attribute>)
+    get_eval(<object>/<attribute>)
+    ```
+
+    Similar to `ufun()`, but changes the enactor (`%#`) to the object executing the eval (`%!`). The stack (`%0`–`%9`) is not modified, so the evaluated attribute sees the same stack values as the calling code.
+
+    Unless you specifically need the enactor to be the executing object rather than the caller, use `u()` instead, which hides the caller's stack.
+
+    **Example**
+
+    ```mush
+    &TEST Foo=%b%b%b-[name(me)] (%n)
+    &CMD Foo=$test: @emit ufun(me/test) ; @emit eval(me, test)
+    test
+    ```
+
+    ```text
+    -Foo (Mike)
+    -Foo (Foo)
+    ```
+  </Accordion>
+
+  <Accordion title="v() — access variables and attributes">
+    **Syntax**
+
+    ```mush
+    v(<variable>)
+    v(<integer>)
+    v(<attribute>)
+    ```
+
+    The first form returns the value of a `%`-substitution variable. Valid variable names are: `0`–`9`, `#`, `@`, `!`, `n`, `l`, and `c`. Unlike `%`-subs, `v()` is not case-sensitive: `v(n)` and `v(N)` both equal `%n`.
+
+    The integer form returns stack register values. `v(0)` is equivalent to `%0`, and `v()` supports up to 30 registers (`v(0)` through `v(29)`). An integer outside that range returns an error.
+
+    The attribute form is equivalent to `get(me/<attribute>)` but is typically slightly more efficient.
+  </Accordion>
+
+  <Accordion title="u() / ufun() / ulambda() — call user-defined functions">
+    **Syntax**
+
+    ```mush
+    ufun([<object>/]<attribute>[, <arg0>[, ... , <arg29>]])
+    ulambda([<object>/]<attribute>[, <arg0>[, ... , <arg29>]])
+    ```
+
+    `ufun()` evaluates `<attribute>` on `<object>` (or on the caller if no object is given) and returns the result. Up to 30 arguments can be passed, available to the attribute as `%0`–`%9` and `v(10)`–`v(29)`. This is the primary mechanism for user-defined functions in softcode.
+
+    `u()` is an alias for `ufun()` for TinyMUSH compatibility.
+
+    `ulambda()` works the same but also accepts anonymous attributes. See the lambda documentation for details.
+  </Accordion>
+
+  <Accordion title="ulocal() — call a function with localized registers">
+    **Syntax**
+
+    ```mush
+    ulocal([<object>/]<attribute>[, <arg0>[, ... , <arg29>]])
+    ```
+
+    Similar to `ufun()`, but before evaluating the attribute, `ulocal()` saves all global q-registers (`%q0`–`%q9`, `%qa`–`%qz`) and restores them afterward. This is useful when evaluating attributes on untrusted objects that might alter register values.
+  </Accordion>
+
+  <Accordion title="lattr() / lattrp() / reglattr() — list attributes">
+    **Syntax**
+
+    ```mush
+    lattr(<object>[/<attribute pattern>][, <output separator>])
+    lattrp(<object>[/<attribute pattern>][, <output separator>])
+    reglattr(<object>[/<regexp>][, <output separator>])
+    reglattrp(<object>[/<regexp>][, <output separator>])
+    ```
+
+    `lattr()` returns a list of all visible attributes on `<object>` that match the wildcard `<attribute pattern>`. If no pattern is given, it defaults to `*`. Note that `*` does not include branches in attribute trees; use `**` to include those.
+
+    The list is separated by `<output separator>`, or a space if none is given.
+
+    `reglattr()` matches attribute names against a regular expression. The match is case-insensitive, and the `` ` `` branch separator has no special meaning in the pattern.
+
+    `lattrp()` and `reglattrp()` also include attributes inherited from parents.
+
+    When returning large numbers of attributes, results may be truncated due to buffer limits. In those cases, use `nattr()` and `xattr()` to retrieve results in smaller pieces.
+  </Accordion>
+
+  <Accordion title="nattr() / nattrp() / attrcnt() — count attributes">
+    **Syntax**
+
+    ```mush
+    nattr(<object>[/<attribute pattern>])
+    nattrp(<object>[/<attribute pattern>])
+    regnattr(<object>[/<regexp>])
+    regnattrp(<object>[/<regexp>])
+    ```
+
+    `nattr()` returns the number of visible attributes on `<object>` that match `<attribute pattern>`. It is considerably faster than `words(lattr())` and is not subject to buffer length constraints. The pattern defaults to `*`, which does not include attribute tree branches; use `**` to count those.
+
+    `regnattr()` matches attribute names against a regular expression.
+
+    `nattrp()` and `regnattrp()` also count matching attributes on the parent.
+
+    `attrcnt()` and `attrpcnt()` are aliases for `nattr()` and `nattrp()` respectively.
+  </Accordion>
+
+  <Accordion title="hasattr() / hasattrp() / hasattrval() / hasattrpval() — check attribute existence">
+    **Syntax**
+
+    ```mush
+    hasattr(<object>, <attribute>)
+    hasattrp(<object>, <attribute>)
+    hasattrval(<object>, <attribute>)
+    hasattrpval(<object>, <attribute>)
+    ```
+
+    These functions check whether `<object>` has a given attribute. They return `#-1` if the object does not exist or the attribute cannot be examined. Otherwise they return `1` if the attribute is present and `0` if it is not.
+
+    | Function | Behavior |
+    |----------|----------|
+    | `hasattr()` | Checks for `<attribute>` on `<object>` only |
+    | `hasattrp()` | Also checks `<object>`'s parent/ancestor |
+    | `hasattrval()` | Returns `1` only if the attribute exists and is non-empty |
+    | `hasattrpval()` | Like `hasattrval()` but also checks parents |
+
+    All four functions also accept a single argument in the form `<object>/<attribute>`.
+  </Accordion>
+
+  <Accordion title="setq() / setr() — set q-registers">
+    **Syntax**
+
+    ```mush
+    setq(<register1>, <string1>[, ... , <registerN>, <stringN>])
+    setr(<register1>, <string1>[, ... , <registerN>, <stringN>])
+    ```
+
+    `setq()` and `setr()` copy strings into named local registers, similar to variables in other languages. `setq()` returns an empty string (side-effect only). `setr()` returns the stored value — or, when multiple register/value pairs are given, the value of the first register listed.
+
+    All arguments are evaluated before any registers are set. If you need to use the result of setting one register when setting another, use multiple `setq()` calls.
+
+    Registers can be accessed via `r()`, via `%qN` for single-character names, or via `%q<NAME>` for longer names. Register names are case-insensitive: `setq(A, foo)` and `setq(a, foo)` set the same register.
+  </Accordion>
+
+  <Accordion title="r() — read a register">
+    **Syntax**
+
+    ```mush
+    r(<register>[, <type>])
+    ```
+
+    Reads registers of various types. `<type>` defaults to `qregisters` and must be one of:
+
+    | Type | Description |
+    |------|-------------|
+    | `qregisters` | Registers set with `setq()`, `setr()`, and similar functions |
+    | `args` | The stack, accessible via `%0`–`%9`. Up to 30 stack registers, plus named stack registers from regexp `$`-commands |
+    | `iter` | `itext()` context from `iter()` or `@dolist`. Must be an int, or `L` for the outermost `itext()` |
+    | `switch` | `stext()` context from `switch()` or `@switch`. Must be an int, or `L` for the outermost `stext()` |
+    | `regexp` | Regexp capture names from `re*()` regexp functions |
+
+    Q-registers can also be accessed via `%qX` (single-char names) or `%q<X>` (longer names).
+  </Accordion>
+
+  <Accordion title="letq() — evaluate with temporarily scoped registers">
+    **Syntax**
+
+    ```mush
+    letq([<reg1>, <value1>[, ... , <regN>, <valueN>], <expr>)
+    ```
+
+    Saves the current values of the listed q-registers, sets them to new values, evaluates `<expr>`, then restores the saved registers. Registers not listed are not restored. The new values are only visible to `<expr>`.
+
+    Returns the result of `<expr>`.
+
+    **Examples**
+
+    ```mush
+    think setr(A, 1):[letq(A, 2, %qA)]:%qA
+    ```
+
+    ```text
+    1:2:1
+    ```
+
+    ```mush
+    think setr(A, 1)[setr(B,1)]:[letq(A, 2, %qA[setr(B,2)])]:%qA%qB
+    ```
+
+    ```text
+    11:22:12
+    ```
+  </Accordion>
+
+  <Accordion title="registers() — list existing registers">
+    **Syntax**
+
+    ```mush
+    registers([<pattern>[, <types>[, <osep>]]])
+    ```
+
+    Returns a list of the names of all existing registers of the specified `<types>`. `<types>` is a space-separated list of zero or more of:
+
+    | Type | Description |
+    |------|-------------|
+    | `qregisters` | Registers set with `setq()`, `setr()`, etc. |
+    | `args` | `%0`–`%9` arguments |
+    | `iter` | `itext()` context from `iter()` or `@dolist` |
+    | `switch` | `stext()` context from `switch()` or `@switch` |
+    | `regexp` | Regexp capture names |
+
+    If `<types>` is empty, all types are included. If `<pattern>` is given, only registers whose names match will be included. Results are separated by `<osep>`, defaulting to a space.
+
+    The returned list may contain duplicates and is not sorted.
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,452 @@
+---
+title: "Utility Functions Reference for SharpMUSH"
+description: "Complete reference for SharpMUSH utility functions including type checking, numeric comparison, object visibility, defaults, null handling, and validation."
+---
+
+Utility functions cover functionality that does not fit neatly into any other category. They include type-testing predicates, numeric comparators, attribute default handling, object type inspection, and visibility checks.
+
+## Type Checking
+
+<AccordionGroup>
+  <Accordion title="isint()">
+    **Syntax**
+    ```mush
+    isint(<string>)
+    ```
+
+    **Description**
+
+    Returns `1` if `<string>` is an integer, and `0` otherwise. Integers may begin with a `+` or `-` sign, but the remainder of the string must be digits only.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The value to test |
+  </Accordion>
+
+  <Accordion title="isnum()">
+    **Syntax**
+    ```mush
+    isnum(<string>)
+    ```
+
+    **Description**
+
+    Returns `1` if `<string>` is a number, and `0` if it is not. Numbers may begin with a `-` sign; the remaining characters must be digits with an optional decimal point.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The value to test |
+  </Accordion>
+
+  <Accordion title="isdbref() / isobjid()">
+    **Syntax**
+    ```mush
+    isdbref(<string>)
+    isobjid(<string>)
+    ```
+
+    **Description**
+
+    `isobjid()` returns `1` if `<string>` is the full object ID of an existing object. Returns `0` if `<string>` is not a full objid or is the objid of a garbage object.
+
+    `isdbref()` works the same way but also returns `1` if `<string>` is the dbref of an existing or garbage object.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The dbref or object ID to test |
+
+    **Examples**
+    ```mush
+    @stats
+    100 objects = 20 rooms, 20 exits, 20 things, 20 players, 20 garbage.
+    The next object to be created will be #33.
+    ```
+    ```text
+    > think isdbref(#33)
+    1
+    > think isobjid(#33:1234567890)
+    0
+
+    > think csecs(#1)
+    1324654503
+    > think isdbref(#1)
+    1
+    > think isobjid(#)
+    0
+    > think isdbref(#1:1324654503)
+    1
+    > think isobjid(#1:1324654503)
+    1
+    > think isobjid(#1:9876543210)
+    0
+    ```
+  </Accordion>
+
+  <Accordion title="isword()">
+    **Syntax**
+    ```mush
+    isword(<string>)
+    ```
+
+    **Description**
+
+    Returns `1` if every character in `<string>` is a letter, or `0` if any character is not. Case does not matter.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<string>` | The string to test |
+  </Accordion>
+</AccordionGroup>
+
+## Comparison
+
+<AccordionGroup>
+  <Accordion title="comp()">
+    **Syntax**
+    ```mush
+    comp(<value1>, <value2>[, <type>])
+    ```
+
+    **Description**
+
+    Compares two values. Returns `0` if they are equal, `-1` if `<value1>` is less than or precedes `<value2>`, and `1` otherwise.
+
+    By default the comparison is a case-sensitive lexicographic (string) comparison. The optional `<type>` argument specifies the comparison type:
+
+    | `<type>` | Comparison |
+    |---|---|
+    | `A` | Maybe case-sensitive lexicographic (default) |
+    | `I` | Always case-insensitive lexicographic |
+    | `D` | Dbrefs of valid objects |
+    | `N` | Integers |
+    | `F` | Floating-point numbers |
+
+    Whether the `A` sort type is case-sensitive depends on the particular MUSH and its environment.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<value1>` | First value to compare |
+    | `<value2>` | Second value to compare |
+    | `<type>` | Comparison type: `A`, `I`, `D`, `N`, or `F` |
+  </Accordion>
+
+  <Accordion title="eq()">
+    **Syntax**
+    ```mush
+    eq(<number1>, <number2>[, ... , <numberN>])
+    ```
+
+    **Description**
+
+    Returns `1` if all given numbers are equal, and `0` otherwise.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<number1>` ... `<numberN>` | Numbers to compare for equality |
+  </Accordion>
+
+  <Accordion title="gt()">
+    **Syntax**
+    ```mush
+    gt(<number1>, <number2>[, ... , <numberN>])
+    ```
+
+    **Description**
+
+    Returns `1` if and only if each number is strictly greater than the number after it, and `0` otherwise.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<number1>` ... `<numberN>` | Numbers to compare in sequence |
+  </Accordion>
+
+  <Accordion title="gte()">
+    **Syntax**
+    ```mush
+    gte(<number1>, <number2>[, ... , <numberN>])
+    ```
+
+    **Description**
+
+    Returns `1` if and only if each number is greater than or equal to the number after it, and `0` otherwise.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<number1>` ... `<numberN>` | Numbers to compare in sequence |
+  </Accordion>
+
+  <Accordion title="lt()">
+    **Syntax**
+    ```mush
+    lt(<number1>, <number2>[, ... , <numberN>])
+    ```
+
+    **Description**
+
+    Returns `1` if and only if each number is strictly less than the number after it, and `0` otherwise.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<number1>` ... `<numberN>` | Numbers to compare in sequence |
+
+    **Examples**
+    ```mush
+    th lt(1,2)
+    1
+    th lt(1,2,3)
+    1
+    th lt(1,3,2)
+    0
+    ```
+  </Accordion>
+
+  <Accordion title="lte()">
+    **Syntax**
+    ```mush
+    lte(<number1>, <number2>[, ... , <numberN>])
+    ```
+
+    **Description**
+
+    Returns `1` if and only if each number is less than or equal to the number after it, and `0` otherwise.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<number1>` ... `<numberN>` | Numbers to compare in sequence |
+  </Accordion>
+</AccordionGroup>
+
+## Attribute Defaults
+
+<AccordionGroup>
+  <Accordion title="default()">
+    **Syntax**
+    ```mush
+    default([<obj>/]<attr>[, ... ,[<objN>]/<attrN>], <default>)
+    ```
+
+    **Description**
+
+    Returns the raw value of the first readable `<obj>/<attr>` that exists (as if retrieved with `get()`). If none of the given attributes exist or are readable, evaluates and returns `<default>`. Note that `<default>` is only evaluated if no attribute is found, and an empty attribute still counts as existing.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `[<obj>/]<attr>` | One or more attribute references to check in order |
+    | `<default>` | Expression returned if no attribute is found |
+
+    **Examples**
+    ```mush
+    &TEST me=apple orange banana
+    say default(me/Test, No fruits!)
+    You say "apple orange banana"
+    ```
+    ```mush
+    &TEST ME
+    say default(me/Test, No fruits!)
+    You say "No fruits!"
+    ```
+  </Accordion>
+
+  <Accordion title="edefault()">
+    **Syntax**
+    ```mush
+    edefault([<obj>/]<attr>, <default case>)
+    ```
+
+    **Description**
+
+    Returns the evaluated value of `<obj>/<attr>` (as if retrieved with `get_eval()`) if the attribute exists and is readable. Otherwise, evaluates and returns `<default case>`. The default is only evaluated if the attribute does not exist or cannot be read.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `[<obj>/]<attr>` | Attribute to retrieve and evaluate |
+    | `<default case>` | Expression returned if the attribute is missing or unreadable |
+
+    **Examples**
+    ```mush
+    &TEST me=You have lost [rand(10)] marbles.
+    say edefault(me/Test,You have no marbles.)
+    You say "You have lost 6 marbles."
+    ```
+    ```text
+    > &TEST me
+    > say edefault(me/Test,You have no marbles.)
+    You say "You have no marbles."
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Null and No-Op
+
+<AccordionGroup>
+  <Accordion title="@@() / null()">
+    **Syntax**
+    ```mush
+    @@(<expression>)
+    null(<expression>[, ... , <expression>])
+    ```
+
+    **Description**
+
+    `@@()` does nothing and returns nothing. It does **not** evaluate its argument. It can be used for inline comments.
+
+    `null()` is similar, but **does** evaluate its argument(s), so side effects can occur. Useful for discarding the output of functions when only the side effects are needed.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<expression>` | For `@@()`: unevaluated comment. For `null()`: evaluated but output is discarded |
+  </Accordion>
+</AccordionGroup>
+
+## Validation
+
+<AccordionGroup>
+  <Accordion title="valid()">
+    **Syntax**
+    ```mush
+    valid(<category>, <string>[, <target>])
+    ```
+
+    **Description**
+
+    Checks whether `<string>` is a valid value for the given `<category>`. Returns `1` if valid, `0` if not, and `#-1` if an invalid category is given. For some categories, a `<target>` can be provided to make the check more specific.
+
+    **Categories**
+
+    | Category | Description |
+    |---|---|
+    | `name` | Valid object name |
+    | `attrname` | Valid attribute name |
+    | `attrvalue` | Valid value for attribute `<target>` (meaningful for standard attributes with `@attrib/enum` or `/limit`) |
+    | `playername` | Whether `<target>` could `@name` themselves to `<string>` (`<target>` defaults to caller) |
+    | `password` | Valid password |
+    | `command` | Valid command name for `@command/add` |
+    | `function` | Valid function name for `@function` |
+    | `flag` | Valid flag/power name for `@flag/add` and `@power/add` |
+    | `qreg` | Valid name for a q-register |
+    | `colorname` | Valid color name for `ansi()`/`colors()` |
+    | `ansicodes` | Valid color code sequence for `ansi(<string>, ...)` |
+    | `channel` | Valid channel name; if `<target>` given, checks if channel `<target>` could be renamed to `<string>` |
+    | `timezone` | Valid timezone |
+    | `locktype` | Valid locktype for `@lock/<string> <target>` (`<target>` defaults to caller) |
+    | `lockkey` | Valid lockkey for `@lock me=<string>` |
+
+    Note: for `playername`, `valid()` returns `0` if the name is valid but currently in use by a player other than `<target>`.
+
+    For `ansicodes`, when not using new-style color names or hex codes, `valid()` always returns `1` and invalid codes are silently ignored (the same behavior as in `ansi()`).
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<category>` | The category of validation to perform |
+    | `<string>` | The value to validate |
+    | `<target>` | Optional object for context-sensitive checks |
+  </Accordion>
+</AccordionGroup>
+
+## Object Types
+
+<AccordionGroup>
+  <Accordion title="type()">
+    **Syntax**
+    ```mush
+    type(<object>)
+    ```
+
+    **Description**
+
+    Returns the type of an object: one of `PLAYER`, `THING`, `EXIT`, `ROOM`, or `GARBAGE`. Returns `#-1` if the object cannot be found.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<object>` | The object to inspect |
+
+    **Examples**
+    ```mush
+    @create Test
+    think type(Test)
+    THING
+    think type(me)
+    PLAYER
+    think type(here)
+    ROOM
+    ```
+  </Accordion>
+
+  <Accordion title="hastype()">
+    **Syntax**
+    ```mush
+    hastype(<object>, <type list>)
+    ```
+
+    **Description**
+
+    Returns `1` if `<object>` belongs to one of the types in the space-separated `<type list>`, and `0` otherwise. Valid types are `PLAYER`, `THING`, `ROOM`, `EXIT`, and `GARBAGE`.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<object>` | The object to inspect |
+    | `<type list>` | Space-separated list of types to check against |
+
+    **Examples**
+    ```mush
+    @create Test Object
+    think hastype(test object, PLAYER EXIT)
+    0
+    think hastype(test object, PLAYER THING)
+    1
+    ```
+  </Accordion>
+
+  <Accordion title="visible()">
+    **Syntax**
+    ```mush
+    visible(<object>, <victim>[/<attribute>])
+    ```
+
+    **Description**
+
+    Without an attribute name, returns `1` if `<object>` can examine `<victim>`, or `0` if it cannot. With an attribute name, returns `1` if `<object>` can see the attribute `<attribute>` on `<victim>`, or `0` if it cannot.
+
+    Returns `0` if `<object>`, `<victim>`, or `<attribute>` is invalid.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<object>` | The object whose visibility permissions are being checked |
+    | `<victim>` | The object being examined |
+    | `<attribute>` | Optional specific attribute to check visibility for |
+  </Accordion>
+</AccordionGroup>

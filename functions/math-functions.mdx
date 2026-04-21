@@ -1,0 +1,364 @@
+---
+title: "Math Functions Reference for SharpMUSH"
+description: "Complete reference for SharpMUSH math functions covering arithmetic, division, rounding, random numbers, aggregates, list math, and dice rolling with examples."
+---
+
+Math functions take one or more floating-point numbers and return a numeric value. A separate subset operates only on integers — passing floating-point values to these will produce an error or unexpected results. Math functions are also affected by `@config` options such as `null_eq_zero` and `tiny_math`.
+
+## Basic Arithmetic
+
+<AccordionGroup>
+  <Accordion title="add()">
+    **Syntax**
+    ```mush
+    add(<number1>, <number2>[, ... , <numberN>])
+    ```
+
+    **Description**
+
+    Returns the sum of all given numbers.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<number1>` ... `<numberN>` | Numbers to add together |
+  </Accordion>
+
+  <Accordion title="sub()">
+    **Syntax**
+    ```mush
+    sub(<number1>, <number>[, ... , <number>])
+    ```
+
+    **Description**
+
+    Subtracts each subsequent number from the result of the previous subtraction, starting with `<number1>`. Returns the result of the final subtraction.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<number1>` | Starting value |
+    | `<number>` ... | Values to subtract in sequence |
+  </Accordion>
+
+  <Accordion title="mul()">
+    **Syntax**
+    ```mush
+    mul(<number1>, <number2>[, ... , <numberN>])
+    ```
+
+    **Description**
+
+    Returns the product of all given numbers.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<number1>` ... `<numberN>` | Numbers to multiply together |
+  </Accordion>
+
+  <Accordion title="div() / fdiv() / floordiv()">
+    **Syntax**
+    ```mush
+    div(<number1>, <number2>[, ... , <numberN>])
+    fdiv(<number1>, <number2>[, ... , <numberN>])
+    floordiv(<number1>, <number2>[, ... , <numberN>])
+    ```
+
+    **Description**
+
+    All three functions divide `<number1>` by `<number2>`, then divide the result by each subsequent number in turn.
+
+    - `div()` — returns the integer part of the quotient (truncates toward zero)
+    - `floordiv()` — returns the largest integer less than or equal to the quotient (floor division; differs from `div()` for negative numbers)
+    - `fdiv()` — returns the floating-point quotient
+
+    Note: `add(mul(div(%0,%1),%1),remainder(%0,%1))` always yields `%0`, and `add(mul(floordiv(%0,%1),%1),modulo(%0,%1))` also always yields `%0`.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<number1>` | Dividend |
+    | `<number2>` ... `<numberN>` | Divisors applied in sequence |
+
+    **Examples**
+    ```text
+    div(13,4)       ==>   3      floordiv(13,4)    ==>   3
+    div(-13,4)      ==>  -3      floordiv(-13,4)   ==>  -4
+    div(13,-4)      ==>  -3      floordiv(13,-4)   ==>  -4
+    div(-13,-4)     ==>   3      floordiv(-13,-4)  ==>   3
+
+    fdiv(13,4)      ==>  3.25    fdiv(-13,4)       ==> -3.25
+    fdiv(13,-4)     ==>  -3.25   fdiv(-13,-4)      ==>  3.25
+    ```
+  </Accordion>
+
+  <Accordion title="mod() / modulo() / modulus() / remainder()">
+    **Syntax**
+    ```mush
+    modulo(<number>, <number>[, ..., <numberN>])
+    remainder(<number>, <number>[, ..., <numberN>])
+    ```
+
+    **Description**
+
+    `remainder()` returns the remainder from integer division (equivalent to calling `div()` with the same arguments — the remainder always has the same sign as the first argument).
+
+    `modulo()` returns the modulo (equivalent to `floordiv()` — the result always has the same sign as the second argument).
+
+    For positive numbers these are identical, but they differ for negatives:
+
+    ```text
+    modulo(13,4)     ==>  1      remainder(13,4)    ==>  1
+    modulo(-13,4)    ==>  3      remainder(-13,4)   ==> -1
+    modulo(13,-4)    ==> -3      remainder(13,-4)   ==>  1
+    modulo(-13,-4)   ==> -1      remainder(-13,-4)  ==> -1
+    ```
+
+    `mod()` and `modulus()` are aliases for `modulo()`.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<number>` | Dividend |
+    | Additional `<number>`s | Divisors applied in sequence |
+  </Accordion>
+
+  <Accordion title="abs()">
+    **Syntax**
+    ```mush
+    abs(<number>)
+    ```
+
+    **Description**
+
+    Returns the absolute value of `<number>`.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<number>` | The number to take the absolute value of |
+
+    **Examples**
+    ```mush
+    say abs(-4)
+    You say, "4"
+    say abs(2)
+    You say, "2"
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Rounding
+
+<AccordionGroup>
+  <Accordion title="round() / ceil() / floor()">
+    **Syntax**
+    ```mush
+    round(<number>, <places>[, <pad>])
+    floor(<number>)
+    ceil(<number>)
+    ```
+
+    **Description**
+
+    `round()` rounds `<number>` to `<places>` decimal places. `<places>` must be between `0` and `config(float_precision)`. If the optional `<pad>` argument is true, the result is padded with trailing zeros to ensure exactly `<places>` digits after the decimal point.
+
+    `floor()` rounds `<number>` down to the nearest integer.
+
+    `ceil()` rounds `<number>` up to the nearest integer.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<number>` | The number to round |
+    | `<places>` | Decimal places (for `round()` only) |
+    | `<pad>` | If true, pads with trailing zeros (for `round()` only) |
+
+    **Examples**
+    ```mush
+    think round(3.14159, 2)
+    3.14
+    think round(3.5, 3, 1)
+    3.500
+    think ceil(3.14159)
+    4
+    think floor(3.14159)
+    3
+    ```
+  </Accordion>
+
+  <Accordion title="sqrt()">
+    **Syntax**
+    ```mush
+    sqrt(<number>)
+    ```
+
+    **Description**
+
+    Returns the square root of `<number>`. `<number>` cannot be negative.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<number>` | A non-negative number |
+  </Accordion>
+</AccordionGroup>
+
+## Aggregates
+
+<AccordionGroup>
+  <Accordion title="max()">
+    **Syntax**
+    ```mush
+    max(<number1>, <number2>[, ... , <numberN>])
+    ```
+
+    **Description**
+
+    Returns the largest number from its list of arguments.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<number1>` ... `<numberN>` | Numbers to compare |
+  </Accordion>
+
+  <Accordion title="min()">
+    **Syntax**
+    ```mush
+    min(<number1>, <number2>[, ... , <numberN>])
+    ```
+
+    **Description**
+
+    Returns the smallest number from its list of arguments.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<number1>` ... `<numberN>` | Numbers to compare |
+  </Accordion>
+
+  <Accordion title="mean() / avg()">
+    **Syntax**
+    ```mush
+    mean(<number1>, <number2>[, ... , <numberN>])
+    ```
+
+    **Description**
+
+    Returns the arithmetic mean (average) of all arguments. `avg()` is an alias for `mean()`, for Rhost compatibility.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<number1>` ... `<numberN>` | Numbers to average |
+  </Accordion>
+
+  <Accordion title="lmath()">
+    **Syntax**
+    ```mush
+    lmath(<op>, <list>[, <delim>])
+    ```
+
+    **Description**
+
+    Performs a math operation on all elements of `<list>`, treating each element as one argument. For example, `lmath(add, 1 2 3)` is equivalent to `add(1, 2, 3)`.
+
+    Supported operations: `add`, `and`, `band`, `bor`, `bxor`, `dist2d`, `dist3d`, `div`, `eq`, `fdiv`, `gt`, `gte`, `lt`, `lte`, `max`, `mean`, `median`, `min`, `modulo`, `mul`, `nand`, `neq`, `nor`, `or`, `remainder`, `stddev`, `sub`, `xor`
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<op>` | The operation to apply |
+    | `<list>` | List of numeric elements |
+    | `<delim>` | Element separator (default: space) |
+
+    **Examples**
+    ```mush
+    think lmath(add, 1|2|3, |)
+    6
+    ```
+    ```text
+    > think lmath(max, 1 2 3)
+    3
+
+    > &FUN_FACTORIAL me=lmath(mul,lnum(1,%0))
+    > think u(fun_factorial,5)
+    120
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Randomness
+
+<AccordionGroup>
+  <Accordion title="rand()">
+    **Syntax**
+    ```mush
+    rand()
+    rand(<num>)
+    rand(<min>, <max>)
+    ```
+
+    **Description**
+
+    Returns a random number.
+
+    - No arguments — returns a floating-point number in the range `0 <= n < 1`
+    - One argument — returns an integer between `0` and `<num> - 1` inclusive (or `0` to `<num> + 1` for negative `<num>`)
+    - Two arguments — returns an integer between `<min>` and `<max>` inclusive
+
+    If called with an invalid argument, returns an error message beginning with `#-1`.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<num>` | Upper bound (exclusive) when used alone |
+    | `<min>` | Lower bound (inclusive) |
+    | `<max>` | Upper bound (inclusive) |
+  </Accordion>
+
+  <Accordion title="die()">
+    **Syntax**
+    ```mush
+    die(<number of times to roll die>, <number of sides on die>[, <show>])
+    ```
+
+    **Description**
+
+    Simulates rolling dice. Rolls a die with `<number of sides>` a total of `<number of times>` and returns the sum of all rolls. For example, `die(2, 6)` rolls 2d6, producing a result in the range 2–12. The maximum number of dice per call is 700.
+
+    If `<show>` is true, the result is a space-separated list of individual rolls rather than their sum.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<number of times to roll die>` | How many dice to roll |
+    | `<number of sides on die>` | Number of faces on each die |
+    | `<show>` | If true, returns individual roll results instead of the sum |
+
+    **Examples**
+    ```mush
+    think die(3, 6)
+    6
+    think die(3, 6, 1)
+    5 2 1
+    ```
+  </Accordion>
+</AccordionGroup>

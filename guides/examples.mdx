@@ -1,0 +1,220 @@
+---
+title: 'Softcode Examples: WHO Command and List Utilities'
+description: 'Full working Softcode examples including a WHO command, List Grab, All List Grab, and List Match utility functions with usage and expected output.'
+---
+
+The best way to get a feel for SharpMUSH Softcode conventions is to read working code. This page walks through several complete examples drawn from real use: a formatted WHO command that demonstrates command and function composition, and a set of list-manipulation utility functions that illustrate how to build reusable tools on top of the standard function library.
+
+## Simple WHO command
+
+This example builds a `+swho` command that displays a formatted table of connected players with their idle time and total connection time. It demonstrates attribute trees, function composition with `map()` and `align()`, and the separation of layout concerns (header, body, footer) into dedicated attributes.
+
+### Full code
+
+<CodeGroup>
+
+```mush create the object
+@create Generic Command Holder
+@set Generic Command Holder=!no_command
+```
+
+```mush define command and functions
+&cmd`who Generic Command Holder=$+swho:@nspemit %#=u(fun`header,+swho)%r[u(fun`who)]%r[u(fun`footer)]
+&fun`header Generic Command Holder=center(\[%b%0%b\],width(%#),-)
+&fun`who Generic Command Holder=map(fun`who`line,lwho(),%b,%r)
+&fun`who`line Generic Command Holder=align(24 >20 >20,name(%0),timestring(idle(%0)),timestring(conn(%0)))
+&fun`footer Generic Command Holder=repeat(-,width(%#))
+```
+
+</CodeGroup>
+
+### How it works
+
+<Steps>
+  <Step title="Create and configure the object">
+    `@create Generic Command Holder` makes a new Thing to hold the code. `@set Generic Command Holder=!no_command` clears the `NO_COMMAND` flag so the object's `$`-pattern commands are active.
+  </Step>
+  <Step title="Define the top-level command">
+    The `cmd\`who` attribute matches the player input `+swho` via its `$+swho:` pattern. It uses `@nspemit %#=` to send the output back to the triggering player without broadcasting to the room. The body assembles three pieces: the header, the player list, and the footer, separated by `%r` (newline).
+  </Step>
+  <Step title="Build the header and footer">
+    `fun\`header` uses `center()` to place the command name between brackets inside a line of dashes, sized to the terminal width of the viewer (`width(%#)`). `fun\`footer` produces a plain line of dashes at the same width using `repeat()`.
+  </Step>
+  <Step title="Iterate over connected players">
+    `fun\`who` calls `lwho()` to get a space-delimited list of connected player dbref numbers, then passes each one through `fun\`who\`line` using `map()`. The output separator is `%r` so each player appears on its own line.
+  </Step>
+  <Step title="Format each player row">
+    `fun\`who\`line` uses `align()` with column widths `24 >20 >20` to produce three right-aligned columns: the player's name, their idle time, and their total connection time. Both times are formatted by `timestring()` for human-readable output.
+  </Step>
+</Steps>
+
+### Invocation and expected output
+
+Type `+swho` at the game prompt. The server evaluates the `$+swho:` pattern on the Generic Command Holder and runs the command.
+
+```text expected output
+--------------------------------------------[ +swho ]--------------------------------------------
+Thylonicus                             6m 37s           1h  0m 21s
+Shaenyl                               18m 13s           1h 46m 37s
+Alastair                           1h 43m 38s          11h 26m 39s
+Sumta                                 17m 37s          12h 32m  8s
+Mercutio                                   0s       2d  8h 19m 34s
+Balerion                       6d  9h  2m 14s       6d  9h  2m 15s
+Nymeria                        7d  6h  3m  2s       7d  6h  3m  2s
+qa'toq                         2d  4h  9m 55s       7d  6h  6m 35s
+hellspawn                              6m 25s      10d  3h 20m  5s
+Ambrosia                      12d  7h 44m 37s      12d  7h 44m 37s
+Sigc                           1d 12h 28m 22s      15d 11h 37m 14s
+Nhoj                          87d 11h 58m 43s      87d 11h 58m 47s
+Rince                        209d 10h 31m 27s     210d 20h 53m 26s
+eery                         158d  8h 23m 43s     216d  8h 48m 43s
+Zebranky                     142d  3h 29m 10s     324d  1h  1m 44s
+grapenut                      15d  5h  8m  2s     360d  5h  3m 13s
+Glass                         87d  9h 33m 31s     487d  9h 53m 27s
+Raevnos                        8d  0h  8m 55s    1021d 23h 31m 42s
+-------------------------------------------------------------------------------------------------
+```
+
+<Note>
+Column widths adapt to the player's terminal width because `width(%#)` returns the width of the viewer's current connection. The header and footer lines will be longer or shorter on different clients.
+</Note>
+
+---
+
+## List utility functions
+
+These three utility functions form a small library for working with delimited lists. They are designed to be stored on an object and called with `u()`. The third function, `lmatch`, is a dependency of the second (`agrab`), so all three should live on the same object.
+
+### List Grab
+
+`listgrab` is an extension of the built-in `grab()` function. While `grab()` returns the first word in a list that matches a single pattern, `listgrab` accepts a **list of patterns** and returns the first element in the source list that matches any one of them.
+
+<CodeGroup>
+
+```mush attribute contents
+elements(%0,lmath(min,firstof(filterbool(#lambda/%%0,iter(%1,match(%0,%i0,%2),%2)),0)),%2)
+```
+
+```mush store it
+&listgrab MyObject=elements(%0,lmath(min,firstof(filterbool(#lambda/%%0,iter(%1,match(%0,%i0,%2),%2)),0)),%2)
+```
+
+</CodeGroup>
+
+**Signature:** `u(listgrab, <list>, <patternlist>, [delimiter])`
+
+Both `<list>` and `<patternlist>` must use the same `[delimiter]`. If no delimiter is given, space is used.
+
+<Tabs>
+  <Tab title="How it works">
+    `iter()` walks `<patternlist>` and calls `match()` for each pattern against the full `<list>`, producing a list of match positions (or zeros for no match). `filterbool()` with `#lambda` removes the zero entries. `lmath(min,...)` takes the smallest remaining position — the earliest match in the source list. `firstof()` provides a fallback of `0` if nothing matched. `elements()` then retrieves the element at that position from the original list.
+  </Tab>
+  <Tab title="Example">
+    ```mush
+    think u(listgrab,foo bar baz qux,ba* qu*)
+    ```
+
+    ```text output
+    bar
+    ```
+
+    The patterns `ba*` and `qu*` match `bar` (position 2) and `qux` (position 4) respectively. The earliest match is `bar`, so that is returned.
+  </Tab>
+</Tabs>
+
+---
+
+### All List Grab (`agrab`)
+
+`agrab` treats a delimited list as a row of named columns and lets you retrieve values by column name. You provide the list of values, a corresponding list of column names, and a list of which names you want to fetch.
+
+<CodeGroup>
+
+```mush attribute contents
+elements(%0,lmatch(%1,%2,strfirstof(%3,%b)),strfirstof(%3,%b),strfirstof(%4,%b))
+```
+
+```mush store it
+&agrab MyObject=elements(%0,lmatch(%1,%2,strfirstof(%3,%b)),strfirstof(%3,%b),strfirstof(%4,%b))
+```
+
+</CodeGroup>
+
+**Signature:** `u(agrab, <values>, <columninfo>, <columnnames>, <delim>, <osep>)`
+
+| Argument | Description |
+|---|---|
+| `<values>` | The raw data list |
+| `<columninfo>` | The column header list — the names or aliases for each position in `<values>` |
+| `<columnnames>` | The columns you want to retrieve |
+| `<delim>` | Input delimiter (defaults to space via `strfirstof`) |
+| `<osep>` | Output separator (defaults to space via `strfirstof`) |
+
+<Tabs>
+  <Tab title="How it works">
+    `lmatch()` (see below) compares `<columnnames>` against `<columninfo>` and returns the **positions** in `<columninfo>` where the requested names appear. Those positions are then passed to `elements()` to pull the corresponding values out of `<values>`. The `strfirstof()` calls handle the delimiter defaulting: if `<delim>` is empty, a space (`%b`) is used instead.
+  </Tab>
+  <Tab title="Example">
+    ```mush
+    think u(agrab,-5 6 88 3,DEX AGI MAG FIRE,MAG DEX)
+    ```
+
+    ```text output
+    88 -5
+    ```
+
+    The column list is `DEX AGI MAG FIRE`, so `DEX` is at position 1 and `MAG` is at position 3. We asked for `MAG DEX`, which resolves to positions 3 and 1, returning values `88` and `-5`.
+  </Tab>
+</Tabs>
+
+<Warning>
+`agrab` depends on `lmatch`. Store both functions on the same object and ensure `lmatch` is defined before using `agrab`.
+</Warning>
+
+---
+
+### List Match (`lmatch`)
+
+`lmatch` is the dependency underlying `agrab`. It compares a search list against a source list and returns the **positions** (1-based indices) in the source list where each search item was found.
+
+<CodeGroup>
+
+```mush attribute contents
+iter(%1,match(%0,%i0,strfirstof(%2,%b)),strfirstof(%2,%b),strfirstof(%3,%b))
+```
+
+```mush store it
+&lmatch MyObject=iter(%1,match(%0,%i0,strfirstof(%2,%b)),strfirstof(%2,%b),strfirstof(%3,%b))
+```
+
+</CodeGroup>
+
+**Signature:** `u(lmatch, <originlist>, <searchitemlist>, <delim>, <osep>)`
+
+| Argument | Description |
+|---|---|
+| `<originlist>` | The list to search within |
+| `<searchitemlist>` | The items to look for |
+| `<delim>` | Delimiter for both lists (defaults to space) |
+| `<osep>` | Output separator for the result list (defaults to space) |
+
+<Tabs>
+  <Tab title="How it works">
+    `iter()` walks each item in `<searchitemlist>`. For each item (`%i0`), it calls `match()` against `<originlist>` using the given delimiter. `match()` returns the 1-based position of the item in the list, or `0` if not found. The resulting position list shares `<osep>` as its separator.
+  </Tab>
+  <Tab title="Example">
+    ```mush
+    think u(lmatch,DEX AGI MAG FIRE,MAG DEX)
+    ```
+
+    ```text output
+    3 1
+    ```
+
+    `MAG` is at position 3 in `DEX AGI MAG FIRE`, and `DEX` is at position 1. The output preserves the order of `<searchitemlist>`, not `<originlist>`.
+  </Tab>
+</Tabs>
+
+<Tip>
+`lmatch` returns `0` for any item not found in `<originlist>`. If you are using its output as input to `elements()`, filter out zeros beforehand to avoid errors.
+</Tip>

@@ -1,0 +1,79 @@
+---
+title: "SharpMUSH configuration system overview"
+description: "How to read and change SharpMUSH runtime options with @config, including value types, time formats, and links to every configuration category."
+---
+
+SharpMUSH exposes most of its runtime behaviour through the `@config` command. Wizards can inspect any option from inside the game, and change most options without restarting the server. God can also write changes back to the `mush.cnf` configuration file so they survive a reboot.
+
+## The @config command
+
+```mush
+@config
+@config [<category>|<option>]
+@config/set <option>=<value>
+@config/save <option>=<value>
+```
+
+With no arguments, `@config` lists all available configuration categories. Passing a category name lists every option in that group and its current value. Passing an option name shows just that option.
+
+The `/set` switch (wizard-only) changes an option for the current session. The change is discarded on reboot unless God uses `/save`, which also writes the new value to `mush.cnf`.
+
+To see all options at once, use `@config/list`.
+
+## Value types
+
+Each option accepts one of the following value types.
+
+| Type | Description | Example |
+|------|-------------|---------|
+| `<number>` | An integer | `100` |
+| `<dbref>` | An object reference — with or without the leading `#` | `#42` or `42` |
+| `<boolean>` | `Yes` or `No` | `Yes` |
+| `<time>` | Seconds, or a combination of `h`/`m`/`s` suffixes | `1h30m` or `5400` |
+| `<string>` | Arbitrary text | `Welcome to the MUSH!` |
+
+<Note>
+Time values accept either a plain number of seconds or combinations of hours, minutes, and seconds. For example, `1h30m` and `5400` are equivalent.
+</Note>
+
+<Note>
+Dbref values can be supplied with or without the leading `#`. `1` and `#1` refer to the same object.
+</Note>
+
+## Configuration categories
+
+<CardGroup cols={2}>
+  <Card title="Network" icon="globe" href="/configuration/network">
+    Mud name, URL, DNS, logins, guest access, Pueblo support, and SQL connection settings.
+  </Card>
+  <Card title="Database" icon="database" href="/configuration/database">
+    Starting rooms, master room, ancestor objects, zone control, and database save settings.
+  </Card>
+  <Card title="Limits" icon="sliders" href="/configuration/limits">
+    Database size, connection caps, idle timeouts, queue limits, recursion limits, and more.
+  </Card>
+  <Card title="Logging" icon="file-text" href="/configuration/logging">
+    Toggle logging of all commands and wizard @force actions.
+  </Card>
+  <Card title="Cosmetic" icon="paintbrush" href="/configuration/cosmetic">
+    Currency names, ANSI names, monikers, float precision, exit list formatting, and wall prefixes.
+  </Card>
+  <Card title="Costs" icon="coins" href="/configuration/costs">
+    Penny costs for creating objects, exits, rooms, linking, searching, and queuing commands.
+  </Card>
+  <Card title="Flags" icon="flag" href="/configuration/flags">
+    Default flag sets applied to newly created players, rooms, things, exits, and channels.
+  </Card>
+  <Card title="Chat" icon="message-square" href="/configuration/chat">
+    Channel creation costs, channel caps, per-player channel limits, and MUX-style aliases.
+  </Card>
+  <Card title="Commands" icon="terminal" href="/configuration/commands-config">
+    Whisper behaviour, possessive get, exit destinations, queue ownership, invisibility, and destruction.
+  </Card>
+  <Card title="Functions" icon="function-square" href="/configuration/functions-config">
+    Privilege checks on ufun evaluation and whether function side effects are permitted.
+  </Card>
+  <Card title="Attributes" icon="tag" href="/configuration/attributes-config">
+    Attribute triggers, remote desc access, empty attributes, TinyMUSH compatibility options.
+  </Card>
+</CardGroup>

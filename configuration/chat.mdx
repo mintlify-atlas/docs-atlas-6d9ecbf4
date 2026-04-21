@@ -1,0 +1,88 @@
+---
+title: "Chat and channel system configuration in SharpMUSH"
+description: "Configure channel creation costs, total channel limits, per-player channel caps, noisy cemit defaults, title lengths, MUX-style aliases, and the channel token."
+---
+
+These options govern the behaviour of the SharpMUSH channel system — who can create channels, how many channels can exist, and how channel communication is formatted.
+
+## Options
+
+<AccordionGroup>
+  <Accordion title="chan_cost — penny cost to create a channel">
+    **Type:** `<number>`
+
+    How many pennies it costs a player to create a new chat channel.
+
+    ```mush
+    @config/set chan_cost=0
+    ```
+  </Accordion>
+
+  <Accordion title="max_channels — total channel limit">
+    **Type:** `<number>`
+
+    The maximum number of channels that can exist on the MUSH at any one time.
+
+    ```mush
+    @config/set max_channels=200
+    ```
+  </Accordion>
+
+  <Accordion title="max_player_chans — per-player channel limit">
+    **Type:** `<number>`
+
+    The maximum number of channels a non-admin player can create. Setting this to `0` prevents mortals from creating channels entirely.
+
+    ```mush
+    @config/set max_player_chans=2
+    ```
+
+    <Note>
+    Wizards and admins are not subject to this per-player limit.
+    </Note>
+  </Accordion>
+
+  <Accordion title="noisy_cemit — noisy @cemit by default">
+    **Type:** `<boolean>`
+
+    When `Yes`, `@cemit` behaves as `@cemit/noisy` by default, including the speaker's name in channel emissions. When `No`, `@cemit` is silent by default and the `/noisy` switch must be used explicitly.
+
+    ```mush
+    @config/set noisy_cemit=No
+    ```
+  </Accordion>
+
+  <Accordion title="chan_title_len — maximum channel title length">
+    **Type:** `<number>`
+
+    The maximum number of characters allowed in a channel title set with `@channel/title`.
+
+    ```mush
+    @config/set chan_title_len=80
+    ```
+  </Accordion>
+
+  <Accordion title="use_muxcomm — enable MUX-style channel aliases">
+    **Type:** `<boolean>`
+
+    When `Yes`, players can use MUX-style channel alias commands. See the `muxcomsys` help topic in-game for details on how MUX-style aliases work.
+
+    ```mush
+    @config/set use_muxcomm=No
+    ```
+  </Accordion>
+
+  <Accordion title="chat_token_alias — alternative channel prefix character">
+    **Type:** `<character>`
+
+    A single character that can be used as an alternative to `+` when talking on channels. For example, if set to `=`, then `=general Hello` works the same as `+general Hello`.
+
+    ```mush
+    @config/set chat_token_alias==
+    ```
+
+    <Tip>
+    Leave this unset if you only want the standard `+` prefix for channel communication.
+    </Tip>
+  </Accordion>
+</AccordionGroup>

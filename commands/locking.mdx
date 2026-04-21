@@ -1,0 +1,181 @@
+---
+title: 'Locking objects and attributes in SharpMUSH'
+description: 'Control who can interact with objects using locks. Covers lock types, success and failure messaging, lock inheritance, and all locking commands.'
+---
+
+Locks are conditions that must be satisfied before certain actions can be taken against an object. Every object in SharpMUSH can carry multiple locks, each controlling a different kind of interaction — who can pick something up, who can enter a room, who can trigger a command, and more. When a player or object evaluates a lock, it either passes or fails, and SharpMUSH fires the appropriate messages and actions accordingly.
+
+## The basic lock and success/failure messaging
+
+The basic lock (`@lock` with no switch) controls who can pick up a thing or player, and who can traverse an exit. When someone passes the basic lock, SharpMUSH triggers the `@success`, `@osuccess`, and `@asuccess` attributes on the object. When they fail, it triggers `@failure`, `@ofailure`, and `@afailure` instead.
+
+Other lock types can define their own success and failure attributes. Consult the `failure` and `success` help topics for the full list.
+
+## Lock inheritance
+
+By default, every lock is set `no_inherit`, meaning child objects will not inherit locks from their parent. You can clear this flag with `@lset` to allow a lock to be inherited, giving you a single place to manage access rules across a family of objects.
+
+<Note>
+Locks behave like attributes in the inheritance system — once `no_inherit` is cleared, child objects will evaluate the parent's lock if they do not have one of their own.
+</Note>
+
+## Lock types overview
+
+SharpMUSH supports many lock types beyond the basic lock. Common ones include:
+
+| Lock type | Switch | Controls |
+|-----------|--------|----------|
+| Basic | (none) | Pickup for things/players; passage for exits |
+| Enter | `/enter` | Who can `enter` an object |
+| Use | `/use` | Who can trigger `$`-commands or `^`-listens |
+| Command | `/command` | Who can trigger `$`-commands only |
+| Listen | `/listen` | Who can trigger `^`-listens only |
+| Destroy | `/destroy` | Who can `@destroy` the object |
+| Page | `/page` | Who can `page` the player |
+
+Specify the lock type using the appropriate switch on `@lock`. All lock types accept the same key syntax as the basic lock.
+
+## Commands
+
+<AccordionGroup>
+  <Accordion title="@lock — set a lock on an object">
+    **Syntax**
+
+    ```mush
+    @lock[/<switch>] <object>=<key>
+    ```
+
+    Sets a lock on `<object>`. The `<key>` specifies who or what passes the lock. Use a switch to target a specific lock type; omitting the switch sets the basic lock.
+
+    Common key forms:
+
+    | Key form | Meaning |
+    |----------|---------|
+    | `<dbref>` | Passes for that specific object |
+    | `=<dbref>` | Passes only if the object is exactly `<dbref>` |
+    | `*<name>` | Passes for the named player |
+    | `!<key>` | Negates the key (fails if key would pass) |
+    | `<key>&<key>` | Passes only if both keys pass |
+    | `<key>\|<key>` | Passes if either key passes |
+    | `<attr>/<value>` | Passes if `<object>`'s attribute matches value |
+
+    ```mush
+    @lock box=*Wizard
+    @lock/enter room=FLAG^WIZARD
+    @lock/use gadget=!*Bob
+    ```
+
+    <Tip>
+    Prefer the switch form (`@lock/enter`, `@lock/use`) over the deprecated `@elock` and `@ulock` commands for all new softcode.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="@unlock — remove a lock from an object">
+    **Syntax**
+
+    ```mush
+    @unlock[/<switch>] <object>
+    ```
+
+    Removes the lock on `<object>`. Accepts the same switches as `@lock` to target a specific lock type. With no switch, removes the basic lock.
+
+    ```mush
+    @unlock box
+    @unlock/enter room
+    ```
+  </Accordion>
+
+  <Accordion title="@lset — set flags on a lock">
+    **Syntax**
+
+    ```mush
+    @lset <object>/<lock type>=[!]<flag>
+    ```
+
+    Sets or clears flags on an existing lock. Prefix a flag name with `!` to clear it.
+
+    | Flag | Letter | Description |
+    |------|--------|-------------|
+    | `visual` | `v` | Lock is visible even if the object is not visual |
+    | `no_inherit` | `i` | Lock is not inherited by child objects (default for all locks) |
+    | `no_clone` | `c` | Lock is not copied when the object is `@clone`d |
+    | `wizard` | `w` | Lock can only be set by wizards |
+    | `locked` | `+` | Lock can only be set by the lock's owner |
+
+    ```mush
+    @lset box/basic=!no_inherit
+    @lset vault/enter=wizard
+    ```
+
+    <Note>
+    All locks start with `no_inherit` set. To allow a lock to be inherited from a parent object, clear this flag with `@lset <object>/<lock>=!no_inherit`.
+    </Note>
+  </Accordion>
+
+  <Accordion title="@elock / @eunlock — set or clear the enter lock (deprecated)">
+    **Syntax**
+
+    ```mush
+    @elock <object>[=<key>]
+    @eunlock <object>
+    ```
+
+    `@elock` sets the enter lock for `<object>` to `<key>`, or clears it if no key is given. `@eunlock` removes the enter lock entirely.
+
+    <Warning>
+    These commands are deprecated. Replace all uses with `@lock/enter` and `@unlock/enter` instead.
+    </Warning>
+
+    ```mush
+    @lock/enter <object>[=<key>]
+    @unlock/enter <object>
+    ```
+  </Accordion>
+
+  <Accordion title="@ulock / @uunlock — set or clear the use lock (deprecated)">
+    **Syntax**
+
+    ```mush
+    @ulock <object>[=<key>]
+    @uunlock <object>
+    ```
+
+    These commands set or clear the use lock for `<object>`. The use lock controls who is allowed to trigger any `$`-commands or `^`-listens on the object.
+
+    <Warning>
+    These commands are deprecated. Replace all uses with `@lock/use` and `@unlock/use` instead.
+    </Warning>
+
+    To lock only `$`-commands, use `@lock/command`. To lock only `^`-listens, use `@lock/listen`.
+
+    ```mush
+    @lock/use toy=!*Bob
+    @lock/use toy==*Bob
+    ```
+
+    The first example blocks Bob. The second allows only Bob.
+  </Accordion>
+
+  <Accordion title="@atrlock / @attrlock — lock or unlock an attribute">
+    **Syntax**
+
+    ```mush
+    @atrlock <object>/<attribute>
+    @atrlock <object>/<attribute>=[on|off]
+    ```
+
+    The first form reports whether the named attribute is locked (i.e., whether it has the `locked` attribute flag set).
+
+    The second form locks (`on`) or unlocks (`off`) the attribute. When you lock an attribute you automatically gain ownership of it (equivalent to `@atrchown`). Locked attributes cannot be altered by anyone except Wizards and the attribute's owner.
+
+    ```mush
+    @atrlock box/desc
+    @atrlock box/desc=on
+    @atrlock box/desc=off
+    ```
+
+    <Warning>
+    You can also set the locked flag directly with `@set <obj>/<attr>=locked`, but you will be unable to make any further changes — including unlocking — after doing so, unless you are a Wizard.
+    </Warning>
+  </Accordion>
+</AccordionGroup>

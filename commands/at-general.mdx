@@ -1,0 +1,481 @@
+---
+title: "@ General Commands: Utility and Programming"
+description: "Reference for SharpMUSH general utility and programming commands — loops, conditionals, flow control, message emission, forcing objects, and queue management."
+---
+
+General `@` commands are the workhorses of MUSH softcode. They cover iteration (`@dolist`), timed and semaphore-based execution (`@wait`), conditional branching (`@switch`, `@if`), flow control (`@break`, `@assert`), direct object execution (`@force`), message sending (`@emit`, `@pemit`, `@remit`), and queue management (`@halt`). Together these commands form the foundation for writing softcoded systems and automated object behaviors.
+
+<AccordionGroup>
+  <Accordion title="@dolist — loop over a list">
+    **Syntax**
+
+    ```mush
+    @dolist[/<switches>][/notify][/delimit <delim>] <list>=<action list>
+    ```
+
+    Queues `<action list>` once for each element in `<list>`. By default, `<list>` is space-separated. Use `/delimit` to specify a different separator.
+
+    Use `%i0` or `itext(0)` in the action list to get the current element. `inum(0)` returns the position of the current element (1-based). `ilev()` returns the nesting depth of `@dolist`. `%iL` returns the element for the outermost `@dolist` and is equivalent to `itext(ilev())`.
+
+    The legacy substitutions `##` (current element) and `#@` (current position) are replaced before evaluation, making them unreliable when nesting — use `%i0`/`itext()` instead.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/notify` | Queue `@notify me` after all copies of `<action list>` have been queued |
+    | `/inline` | Run action lists immediately instead of queueing them |
+    | `/nobreak` | (with `/inline`) `@break` in `<action list>` does not stop the calling list |
+    | `/localize` | (with `/inline`) Save and restore Q-registers around each action |
+    | `/clearreg` | (with `/inline`) Reset Q-registers before each action |
+    | `/delimit <delim>` | Use `<delim>` as the list separator instead of a space |
+
+    `/inplace` is an alias for `/inline/nobreak/localize`.
+
+    **Examples**
+
+    ```mush
+    @dolist a b c=say %i0 is number [inum(0)]
+    ```
+
+    ```text
+    You say, "a is number 1"
+    You say, "b is number 2"
+    You say, "c is number 3"
+    ```
+
+    Nested `@dolist` — `%iL` returns the outermost element:
+
+    ```mush
+    @dolist a b c=@dolist 1 2 3=say %iL/%i0
+    ```
+
+    ```text
+    You say, "a/1"
+    You say, "a/2"
+    You say, "a/3"
+    You say, "b/1"
+    ...
+    ```
+
+    Using `/notify` with semaphores:
+
+    ```mush
+    &test me=$test: say Starting ; @wait me={say Done} ;
+                    @dolist/notify a b c=say %i0 is [inum(0)]
+    ```
+
+    ```text
+    You say, "Starting"
+    You say, "a is 1"
+    You say, "b is 2"
+    You say, "c is 3"
+    Notified.
+    You say, "Done"
+    ```
+  </Accordion>
+
+  <Accordion title="@wait — delay or synchronize execution">
+    **Syntax**
+
+    ```mush
+    @wait[/until] <time>=<command_list>
+    @wait <object>=<command_list>
+    @wait[/until] <object>/<time>=<command_list>
+    @wait <object>/<attribute>=<command list>
+    @wait[/until] <object>/<attribute>/<time>=<command list>
+    @wait/pid <pid>=<seconds>
+    @wait/pid <pid>=[+-]<adjustment>
+    @wait/pid/until <pid>=<time>
+    ```
+
+    The basic form puts `<command_list>` into the wait queue to run in `<time>` seconds. With `/until`, the time is an absolute value in seconds rather than an offset.
+
+    The semaphore form queues `<command_list>` to run when `<object>` is `@notify`ed.
+
+    The combined form runs `<command_list>` when `<object>` is `@notify`ed or when `<time>` elapses, whichever happens first.
+
+    Semaphores can be based on specific attributes rather than the default `SEMAPHORE` attribute, allowing an object to be used as a blocker for multiple independent waits at once.
+
+    The `/pid` switch adjusts the timeout of an existing wait or semaphore queue entry. You must control the queuing object or have the `halt` power.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/until` | Treat `<time>` as an absolute time in seconds, not an offset |
+    | `/pid` | Adjust the timeout of an existing queue entry by pid |
+
+    **Examples**
+
+    ```mush
+    @wait 30=say Thirty seconds have passed.
+    @wait me=say Someone notified me.
+    @wait me/10=say Ten seconds passed or I was notified.
+    ```
+  </Accordion>
+
+  <Accordion title="@switch / @select — conditional branching">
+    **Syntax**
+
+    ```mush
+    @switch[/<switch>] <string>=<expr1>, <action1> [,<exprN>, <actionN>]... [,<default>]
+    @select <string>=<expr1>, <action1> [,<exprN>, <actionN>]... [,<default>]
+    ```
+
+    Compares `<string>` against each `<expr>` (evaluated). When a match is found, its associated `<action list>` runs. If no match is found, `<default>` runs.
+
+    `@switch` runs actions for all matching expressions by default. `@select` (and `@switch/first`) runs only the first match.
+
+    If `<expr>` is a regexp or wildcard glob, `$0`–`$9` are set with capture data. The string `#$` in actions is replaced with the evaluated result of `<string>` before the action runs — the `%$N` substitution or `stext()` function is preferred for use in nested switches.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/all` | Run actions for all matching expressions (default for `@switch`) |
+    | `/first` | Run action for the first matching expression only (same as `@select`) |
+    | `/notify` | Queue `@notify me` after the last action |
+    | `/inline` | Run actions in place instead of creating new queue entries |
+    | `/nobreak` | (with `/inline`) `@break` in action does not stop the calling list |
+    | `/localize` | (with `/inline`) Save and restore Q-registers around each action |
+    | `/clearreg` | (with `/inline`) Reset Q-registers before each action |
+    | `/regexp` | Use case-insensitive regular expressions for `<expr>`s |
+
+    `/inplace` is an alias for `/inline/nobreak/localize`.
+
+    **Examples**
+
+    ```mush
+    &SWITCH_EX thing=$foo *: @switch %0=*a*, :acks, *b*, :bars, :glurps
+    ```
+
+    Input `foo abc` → matches both `*a*` and `*b*`, producing:
+
+    ```text
+    thing acks
+    thing bars
+    ```
+
+    Using `/first` to stop at the first match:
+
+    ```mush
+    &SWITCH_EX thing=$foo *: @switch/first %0=*a*, :acks,*b*, :bars, :glurps
+    ```
+
+    Input `foo abc`:
+
+    ```text
+    thing acks
+    ```
+
+    Showing the difference between queued and inline execution:
+
+    ```mush
+    &SWITCH_EX me=$foo *:think before ; @switch/inline %0=1,think one ; think after
+    ```
+
+    Input `foo 1`:
+
+    ```text
+    thing before
+    thing one
+    thing after
+    ```
+  </Accordion>
+
+  <Accordion title="@if / @skip — inline conditional">
+    **Syntax**
+
+    ```mush
+    @if <boolean>=<true>[, <false>]
+    @skip <boolean>=<false>
+    ```
+
+    If `<boolean>` is true, the `<true>` action list runs; otherwise `<false>` runs. The action list is not queued — it runs immediately in the same action list as `@if`.
+
+    `@skip` is the inverse of `@if`: it runs `<false>` only when `<boolean>` is false. `@ifelse` and `@skip/ifelse` are aliases for `@if`.
+
+    **Examples**
+
+    ```mush
+    @if 1=say Yes, say No
+    ```
+
+    ```text
+    You say, "Yes"
+    ```
+
+    ```mush
+    @if 0=say Yes, say No
+    ```
+
+    ```text
+    You say, "No"
+    ```
+
+    ```mush
+    &foo me=$foo *: say Checking... ; @if %0=say Yes, {say No ; say Sorry!}
+    ```
+
+    Input `foo 1`:
+
+    ```text
+    You say, "Checking..."
+    You say, "Yes"
+    ```
+
+    Input `foo 0`:
+
+    ```text
+    You say, "Checking..."
+    You say, "No"
+    You say, "Sorry!"
+    ```
+  </Accordion>
+
+  <Accordion title="@break / @assert — flow control">
+    **Syntax**
+
+    ```mush
+    @break[/queued] <boolean>[=<action list>]
+    @assert[/queued] <boolean>[=<action list>]
+    ```
+
+    `@break` stops executing further commands in the current action list if `<boolean>` is true. It does not affect new queue entries made by commands already run. Useful for error checking without deeply nested `@switch`es.
+
+    `@assert` does the inverse: it stops execution if `<boolean>` is false.
+
+    If `<action list>` is given, it runs instead of the rest of the current action list. By default this runs immediately. With `/queued`, it is queued to run later.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/queued` | Queue `<action list>` instead of running it immediately |
+
+    **Examples**
+
+    ```mush
+    @va obj=$testme *: @pemit %#=You try a test ; @break lt(%0,10)=@pemit %#=But you're too low! ; @pemit %#=And you succeed!
+    ```
+
+    Input `testme 0`:
+
+    ```text
+    You try a test
+    But you're too low!
+    ```
+
+    Input `testme 10`:
+
+    ```text
+    You try a test
+    And you succeed!
+    ```
+
+    The interaction between `@break` and the queue:
+
+    ```mush
+    @force me={@switch 1=1, think Third; think First; @break 1; think Second}
+    ```
+
+    ```text
+    First
+    Third
+    ```
+
+    The `@switch` queues `think Third`, then `think First` runs, then `@break 1` stops the list (so `think Second` never runs), and finally the queued `think Third` runs.
+  </Accordion>
+
+  <Accordion title="@force — make an object run commands">
+    **Syntax**
+
+    ```mush
+    @force[/noeval][/inline] <object>=<action list>
+    ```
+
+    Forces `<object>` to queue the given action list, as if the object had entered it itself. You must control `<object>`. Useful for controlling puppets and other objects.
+
+    With `/inline`, `<object>` runs `<action list>` immediately instead of queueing it. By default, `<action list>` can see and alter the calling action list's Q-registers, and any `@break` inside it also stops the caller.
+
+    Normally the action list is evaluated twice — once when `@force` runs, and again when `<object>` executes it. With `/noeval`, evaluation only happens when `<object>` runs it.
+
+    `@force` can be abbreviated as `<dbref> <action list>`.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/inline` | Run immediately instead of queueing |
+    | `/noeval` | Do not evaluate `<action list>` until `<object>` runs it |
+    | `/nobreak` | (with `/inline`) `@break` in `<action list>` does not stop the caller |
+    | `/localize` | (with `/inline`) Save and restore Q-registers |
+    | `/clearregs` | (with `/inline`) Reset Q-registers before running |
+
+    `/inplace` is an alias for `/inline/nobreak/localize`.
+
+    **Examples**
+
+    Standard queued `@force`:
+
+    ```mush
+    @create Lackey
+    @force Lackey=go east
+    ```
+
+    ```text
+    Lackey goes east.
+    Lackey has left.
+    ```
+
+    Difference between queued and inline:
+
+    ```mush
+    &order me=$order *:say Lackey, %0 ; @force Lackey=%0 ; say Done?
+    ```
+
+    Input `order pose salutes!`:
+
+    ```text
+    You say, "Lackey, pose salutes!"
+    You say, "Done?"
+    Lackey salutes!
+    ```
+
+    ```mush
+    &order me=$order *:say Lackey, %0 ; @force/inline Lackey=%0 ; say Done?
+    ```
+
+    Input `order pose salutes!`:
+
+    ```text
+    You say, "Lackey, pose salutes!"
+    Lackey salutes!
+    You say, "Done?"
+    ```
+  </Accordion>
+
+  <Accordion title="@emit — send a message to the current room">
+    **Syntax**
+
+    ```mush
+    @emit[/<switch>] <message>
+    \<message>
+    ```
+
+    Sends `<message>` to everyone in your current location. Nothing is prepended — not even your name. If you have a `SPEECHMOD` attribute, it is evaluated with `<message>` as `%0` and `|` as `%1`, and the result is shown instead as long as it is non-empty.
+
+    `@emit` can be abbreviated as `\`.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/noeval` | Do not evaluate `<message>` |
+    | `/spoof` | Show the enactor's dbref for nospoof notifications instead of the executor's (requires control over enactor or `Can_spoof` power) |
+
+    **Example**
+
+    ```mush
+    @emit The ground shakes beneath your feet.
+    \The ground shakes beneath your feet.
+    ```
+  </Accordion>
+
+  <Accordion title="@pemit — send a message to a specific object">
+    **Syntax**
+
+    ```mush
+    @pemit[/<switches>] <object>=<message>
+    @pemit/list[/<switches>] <object list>=<message>
+    @pemit/port[/list][/silent] <descriptor(s)>=<message>
+    ```
+
+    Sends `<message>` directly to `<object>`. Only that object sees the message. `@pemit/list` sends to multiple objects (no confirmation message to sender). `@pemit/port` sends to a specific connection descriptor, usable only by Wizards and Royalty.
+
+    You cannot `@pemit` to objects set `HAVEN`, or objects whose `@lock/page` you fail, unless you are `WIZARD` or have the `pemit_all` power.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/list` | Send to each object in a space-separated object list |
+    | `/contents` | Equivalent to `@remit` — sends to all contents |
+    | `/silent` | Do not send a confirmation message to the sender |
+    | `/noisy` | Always send a confirmation message to the sender |
+    | `/noeval` | Do not evaluate `<message>` |
+    | `/spoof` | Use the enactor's dbref for nospoof notifications |
+    | `/port` | Send to one or more connection descriptors (wizard only) |
+
+    **Examples**
+
+    ```mush
+    @pemit Bob=Hello there.
+    @pemit/list Alice Bob=Time for dinner.
+    ```
+  </Accordion>
+
+  <Accordion title="@remit — send a message to an object's contents">
+    **Syntax**
+
+    ```mush
+    @remit[/switches] <object>=<message>
+    ```
+
+    Sends `<message>` to all contents of `<object>` (a room, thing, or player) as well as to `<object>` itself. This is the equivalent of `@pemit/contents` in TinyMUSH.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/silent` | Suppress feedback to the remitter when in a different location than the target |
+    | `/noisy` | Always give feedback to the remitter when not in the target location |
+    | `/list` | Send to the contents of multiple objects; `<object>` is a space-separated list |
+    | `/spoof` | Show the enactor's dbref for nospoof notifications |
+    | `/noeval` | Do not evaluate `<message>` |
+
+    **Examples**
+
+    ```mush
+    @remit #42=The lights flicker and go out.
+    @remit/list #42 #55=You hear a distant explosion.
+    ```
+  </Accordion>
+
+  <Accordion title="@halt — clear an object's action queue">
+    **Syntax**
+
+    ```mush
+    @halt[/noeval] <object>[=<action list>]
+    @halt/pid <pid>
+    @halt/all
+    @allhalt
+    ```
+
+    Removes all queued actions for `<object>`. If `<action list>` is given, it replaces the object's queue. If no action list is given, the object is set `HALT`.
+
+    If `<object>` is a player, the queue is cleared for the player and all their objects. Use `@halt me` to clear your own queue without setting yourself `HALT`.
+
+    Only wizards and objects with the `halt` power can `@halt` other players' objects. Halting an object does not affect any objects waiting on it as a semaphore.
+
+    `@halt/pid` cancels a single queue entry identified by its pid (the number shown in parentheses in `@ps`).
+
+    `@halt/all` and `@allhalt` are wizard-only commands that halt every object in the game to free the queue.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/pid` | Cancel a single queue entry by pid |
+    | `/all` | Halt all objects in the game (wizard only) |
+
+    **Examples**
+
+    ```mush
+    @halt me
+    @halt/pid 1042
+    @halt #55=say I'm back.
+    ```
+  </Accordion>
+</AccordionGroup>

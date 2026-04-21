@@ -1,0 +1,76 @@
+---
+title: 'Historical Context: What Is a MUSH?'
+description: 'Understand the origins of MUSH, its relationship to MUDs, and how it differs from forum or chatroom roleplay through live shared worlds.'
+---
+
+Before diving into SharpMUSH administration and Softcode, it helps to understand what a MUSH actually is, where the tradition comes from, and why people still play and build them. MUSH has historically stood for several expansions of the acronym — **Multi-User Shared Hallucination**, **Multi-User Shared Habitat**, and **Multi-User Shared Hack** — each capturing a slightly different facet of the same core idea: a live, shared, text-based world inhabited by multiple people at once.
+
+## MUSH and its relationship to MUDs
+
+<CardGroup cols={2}>
+  <Card title="MUD roots" icon="dungeon">
+    MUSH is a type of **MUD** (Multi-User Dungeon). MUDs are the broader family of text-based networked games that predate the graphical internet. They combine real-time interaction with a persistent world that players can navigate and modify.
+  </Card>
+  <Card title="The MUSH difference" icon="users">
+    Where many MUDs emphasize combat and exploration, MUSHes focus on **social interaction and role-playing**. The mechanics exist to support storytelling and character development rather than to drive combat loops — though some MUSHes do include combat systems.
+  </Card>
+</CardGroup>
+
+<Info>
+Not all MUSHes are purely social. Some buck the convention and include substantial combat or exploration mechanics. The genre label describes a tendency, not a hard rule.
+</Info>
+
+## How MUSH differs from forum and chat roleplay
+
+It might seem like a MUSH is simply a chatroom with extra steps, but the difference is meaningful to the people who use them.
+
+<Tabs>
+  <Tab title="Forum roleplay">
+    Forum roleplay is **asynchronous**. Players write posts that others reply to hours or days later. There is no shared virtual space — the "world" exists only in the prose of the posts themselves. Formatting and presentation are governed by the forum software, not by the game.
+  </Tab>
+  <Tab title="Chatroom / Discord">
+    Discord and chatroom roleplay can be real-time, but the environment is still a flat channel. There are no rooms to move between, no exits to traverse, and no server-enforced world model. Players agree by convention on where their characters are, rather than actually being anywhere in a shared geography.
+  </Tab>
+  <Tab title="MUSH">
+    A MUSH is **live and real-time**. Players move through a world of **rooms** and **exits**, physically occupying locations alongside other characters. The server enforces who is where. Interaction happens in a shared virtual space, not in a thread or a channel.
+  </Tab>
+</Tabs>
+
+## The building blocks of a MUSH world
+
+Every MUSH world is assembled from a small set of primitives that together create the sense of inhabiting a place.
+
+<Steps>
+  <Step title="Characters">
+    Every connection to a MUSH is a **Character**. Characters carry attributes and descriptions that other players can examine. They are the identity through which a player experiences and interacts with the world.
+  </Step>
+  <Step title="Rooms">
+    The world is made of **Rooms** — discrete locations with names, descriptions, and contents. Players, objects, and exits all reside inside rooms. Moving from room to room is how players travel through the game world.
+  </Step>
+  <Step title="Exits">
+    **Exits** connect rooms. A player uses an exit by name to travel from one room to another. Commands like `go north` or simply `north` traverse exits. Exits can carry locks, descriptions, and other attributes.
+  </Step>
+  <Step title="Special commands">
+    Most MUSHes provide a set of built-in commands that make the world feel navigable and interactive. Commands like `look`, `go`, `say`, and `pose` are standard across the genre and let players describe what their characters see, do, and say.
+  </Step>
+</Steps>
+
+## Communication tools
+
+One of the hallmarks of the MUSH tradition is a rich set of communication tools that let players interact both in-character and out-of-character, at whatever scale is appropriate.
+
+<AccordionGroup>
+  <Accordion title="@mail">
+    `@mail` is the in-game mail system. It allows players to send messages to other characters even when neither party is online at the same time, functioning as an asynchronous inbox inside the game world.
+  </Accordion>
+  <Accordion title="Pages (whispers)">
+    Pages are private, real-time messages sent directly from one character to another. They are sometimes called whispers. A page reaches the recipient regardless of where in the world either character currently is.
+  </Accordion>
+  <Accordion title="Channels">
+    Channels are game-wide communication lines that any subscribed player can broadcast to and receive from. They are the closest equivalent to a chat room within the MUSH, typically used for out-of-character discussion, faction chatter, or staff announcements.
+  </Accordion>
+</AccordionGroup>
+
+<Tip>
+The combination of rooms-and-exits geography, real-time presence, and layered communication tools — pages for private whispers, channels for broadcast, @mail for async messages — is what distinguishes the MUSH experience from any flat chat platform.
+</Tip>

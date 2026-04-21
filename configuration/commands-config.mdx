@@ -1,0 +1,108 @@
+---
+title: "Command behaviour configuration in SharpMUSH"
+description: "Configure SharpMUSH command behaviour: whisper defaults, possessive get, exit link targets, queue ownership, SAFE flag protection, and destruction settings."
+---
+
+These options affect how specific commands behave, from the whisper system to how objects are destroyed. Adjust them to tailor gameplay rules and security policies for your MUSH.
+
+## Options
+
+<AccordionGroup>
+  <Accordion title="noisy_whisper — whisper defaults to whisper/noisy">
+    **Type:** `<boolean>`
+
+    When `Yes`, the `whisper` command behaves as `whisper/noisy` by default, broadcasting to the room that a whisper occurred (without revealing its content). When `No`, `whisper` is silent unless the `/noisy` switch is explicitly used.
+
+    ```mush
+    @config/set noisy_whisper=No
+    ```
+  </Accordion>
+
+  <Accordion title="possessive_get — get container's object syntax">
+    **Type:** `<boolean>`
+
+    When `Yes`, the syntax `get container's object` works to retrieve an item from inside a container.
+
+    ```mush
+    @config/set possessive_get=Yes
+    ```
+  </Accordion>
+
+  <Accordion title="possessive_get_d — possessive get on disconnected players">
+    **Type:** `<boolean>`
+
+    When `Yes`, the possessive `get` syntax also works against disconnected (offline) player inventories.
+
+    ```mush
+    @config/set possessive_get_d=No
+    ```
+  </Accordion>
+
+  <Accordion title="link_to_object — allow exits to link to objects">
+    **Type:** `<boolean>`
+
+    When `Yes`, an exit's destination can be set to a thing or player object, not just a room.
+
+    ```mush
+    @config/set link_to_object=No
+    ```
+  </Accordion>
+
+  <Accordion title="owner_queues — per-owner command queues">
+    **Type:** `<boolean>`
+
+    When `Yes`, command queues are tracked per object owner rather than per object. This means all objects owned by the same player share a single queue budget.
+
+    ```mush
+    @config/set owner_queues=No
+    ```
+  </Accordion>
+
+  <Accordion title="full_invis — dark players shown as 'Someone'">
+    **Type:** `<boolean>`
+
+    When `Yes`, a `say` or other action by a DARK player is attributed to `Someone` rather than revealing the player's name, providing full invisibility in speech.
+
+    ```mush
+    @config/set full_invis=No
+    ```
+  </Accordion>
+
+  <Accordion title="wiz_noaenter — dark wizards skip @aenter triggers">
+    **Type:** `<boolean>`
+
+    When `Yes`, a wizard who is DARK does not trigger `@aenter` attributes when entering a room.
+
+    ```mush
+    @config/set wiz_noaenter=No
+    ```
+  </Accordion>
+
+  <Accordion title="really_safe — SAFE flag prevents @nuke">
+    **Type:** `<boolean>`
+
+    When `Yes`, the `SAFE` flag on an object prevents it from being destroyed even with `@nuke`. When `No`, `@nuke` bypasses the SAFE flag.
+
+    ```mush
+    @config/set really_safe=Yes
+    ```
+
+    <Warning>
+    Setting this to `No` means there is no protection against accidental or malicious destruction of SAFE objects.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="destroy_possessions — destroy player's objects with the player">
+    **Type:** `<boolean>`
+
+    When `Yes`, destroying a player also destroys all objects they own. When `No`, their possessions are transferred or left in place.
+
+    ```mush
+    @config/set destroy_possessions=No
+    ```
+
+    <Warning>
+    Enabling this option causes permanent, unrecoverable loss of all objects owned by the destroyed player.
+    </Warning>
+  </Accordion>
+</AccordionGroup>

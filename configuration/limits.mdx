@@ -1,0 +1,330 @@
+---
+title: "Server limits and constants in SharpMUSH"
+description: "Configure database size, connection caps, idle timeouts, queue depth, penny limits, recursion depth, parenting depth, and other server-wide constants."
+---
+
+These options set hard limits on how players, commands, and objects interact with the server. Most are safety valves that prevent runaway softcode, excessive resource consumption, or denial-of-service conditions.
+
+## Database and connection limits
+
+<AccordionGroup>
+  <Accordion title="max_dbref — maximum object dbref">
+    **Type:** `<dbref>`
+
+    The highest dbref an object can have. When the database reaches this size, new objects cannot be created. Set to `0` for no limit.
+
+    ```mush
+    @config/set max_dbref=0
+    ```
+  </Accordion>
+
+  <Accordion title="max_attrs_per_obj — maximum attributes per object">
+    **Type:** `<number>`
+
+    The maximum number of attributes any single object can have set on it.
+
+    ```mush
+    @config/set max_attrs_per_obj=500
+    ```
+  </Accordion>
+
+  <Accordion title="max_logins — maximum connected players">
+    **Type:** `<number>`
+
+    The maximum number of players that can be connected at the same time. New connections are refused once this limit is reached.
+
+    ```mush
+    @config/set max_logins=128
+    ```
+  </Accordion>
+
+  <Accordion title="max_guests — maximum connected guests">
+    **Type:** `<number>`
+
+    The maximum number of guest connections allowed simultaneously. `0` means no limit. `-1` limits guests to the number of guest player objects in the database.
+
+    ```mush
+    @config/set max_guests=4
+    ```
+  </Accordion>
+
+  <Accordion title="connect_fail_limit — failed login attempt cap">
+    **Type:** `<count>`
+
+    The maximum number of failed login attempts allowed from a single IP address within any ten-minute window. Maximum is `50`. Set to `0` for no limit.
+
+    ```mush
+    @config/set connect_fail_limit=10
+    ```
+
+    <Warning>
+    Setting this to `0` disables brute-force login protection for all IP addresses.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="idle_timeout — maximum idle time for connected players">
+    **Type:** `<time>`
+
+    How long a logged-in connection can sit idle before being disconnected. `0` disables the timeout.
+
+    ```mush
+    @config/set idle_timeout=1h
+    ```
+  </Accordion>
+
+  <Accordion title="unconnected_idle_timeout — maximum idle time at the login screen">
+    **Type:** `<time>`
+
+    How long a connection sitting at the login screen can be idle before being disconnected. `0` disables the timeout.
+
+    ```mush
+    @config/set unconnected_idle_timeout=10m
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Economy and quota limits
+
+<AccordionGroup>
+  <Accordion title="starting_quota — initial quota for new players">
+    **Type:** `<number>`
+
+    How much object-creation quota new players are given when their account is created.
+
+    ```mush
+    @config/set starting_quota=100
+    ```
+  </Accordion>
+
+  <Accordion title="starting_money — initial pennies for new players">
+    **Type:** `<number>`
+
+    How many pennies new players start with.
+
+    ```mush
+    @config/set starting_money=100
+    ```
+  </Accordion>
+
+  <Accordion title="paycheck — daily penny income">
+    **Type:** `<number>`
+
+    How many pennies players receive each day they log on.
+
+    ```mush
+    @config/set paycheck=50
+    ```
+  </Accordion>
+
+  <Accordion title="max_pennies — maximum pennies an object can hold">
+    **Type:** `<number>`
+
+    The maximum number of pennies any object can accumulate. Pennies above this cap are discarded.
+
+    ```mush
+    @config/set max_pennies=10000
+    ```
+  </Accordion>
+
+  <Accordion title="guest_paycheck — daily penny income for guests">
+    **Type:** `<number>`
+
+    How many pennies guest accounts receive each day.
+
+    ```mush
+    @config/set guest_paycheck=1
+    ```
+  </Accordion>
+
+  <Accordion title="max_guest_pennies — maximum pennies for guests">
+    **Type:** `<number>`
+
+    The maximum number of pennies a guest account can hold.
+
+    ```mush
+    @config/set max_guest_pennies=10
+    ```
+  </Accordion>
+
+  <Accordion title="use_quota — enable quota system">
+    **Type:** `<boolean>`
+
+    When `Yes`, quotas limit the total number of objects each player can own. When `No`, players can create objects without quota restrictions.
+
+    ```mush
+    @config/set use_quota=Yes
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Queue and command limits
+
+<AccordionGroup>
+  <Accordion title="player_queue_limit — commands per player in the queue">
+    **Type:** `<number>`
+
+    The maximum number of commands a single player can have waiting in the command queue at once.
+
+    ```mush
+    @config/set player_queue_limit=100
+    ```
+  </Accordion>
+
+  <Accordion title="queue_loss — chance of extra queue cost">
+    **Type:** `<number>`
+
+    One in `<number>` times, queuing a command costs an extra penny that is not refunded. Set to `0` to disable queue losses.
+
+    ```mush
+    @config/set queue_loss=0
+    ```
+  </Accordion>
+
+  <Accordion title="queue_chunk — commands processed per network check">
+    **Type:** `<number>`
+
+    How many queued commands are executed in a row before the server pauses to check for network activity.
+
+    ```mush
+    @config/set queue_chunk=20
+    ```
+  </Accordion>
+
+  <Accordion title="queue_entry_cpu_time — maximum CPU time per queue entry">
+    **Type:** `<number>`
+
+    The maximum number of milliseconds a single queue entry is allowed to consume before being aborted.
+
+    ```mush
+    @config/set queue_entry_cpu_time=250
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Softcode recursion and parsing limits
+
+<AccordionGroup>
+  <Accordion title="function_recursion_limit — softcode function call depth">
+    **Type:** `<number>`
+
+    The maximum depth to which softcode functions can call other functions before the evaluation is aborted with an error.
+
+    ```mush
+    @config/set function_recursion_limit=50
+    ```
+  </Accordion>
+
+  <Accordion title="function_invocation_limit — total function calls per command">
+    **Type:** `<number>`
+
+    The maximum total number of softcode function calls allowed within a single command evaluation.
+
+    ```mush
+    @config/set function_invocation_limit=20000
+    ```
+  </Accordion>
+
+  <Accordion title="call_limit — parser recursion depth">
+    **Type:** `<number>`
+
+    The maximum number of times the parser can call itself recursively for any one expression.
+
+    ```mush
+    @config/set call_limit=10000
+    ```
+  </Accordion>
+
+  <Accordion title="max_depth — @lock chain depth">
+    **Type:** `<number>`
+
+    How deep indirect `@lock` evaluation chains can go before the lock is considered failed.
+
+    ```mush
+    @config/set max_depth=10
+    ```
+  </Accordion>
+
+  <Accordion title="max_parents — maximum parenting levels">
+    **Type:** `<number>`
+
+    The maximum number of levels in an `@parent` chain that SharpMUSH will follow when resolving attribute inheritance.
+
+    ```mush
+    @config/set max_parents=10
+    ```
+  </Accordion>
+
+  <Accordion title="max_named_qregs — maximum named q-registers">
+    **Type:** `<number>`
+
+    The maximum number of named q-registers (beyond the built-in `a`–`z` and `0`–`9`) that can be used within a single `localize()` call.
+
+    ```mush
+    @config/set max_named_qregs=32
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Miscellaneous limits
+
+<AccordionGroup>
+  <Accordion title="mail_limit — maximum @mail messages">
+    **Type:** `<number>`
+
+    The maximum number of `@mail` messages any single player can have stored in their mailbox.
+
+    ```mush
+    @config/set mail_limit=100
+    ```
+  </Accordion>
+
+  <Accordion title="player_name_len — maximum player name length">
+    **Type:** `<number>`
+
+    The maximum number of characters allowed in a player name.
+
+    ```mush
+    @config/set player_name_len=30
+    ```
+  </Accordion>
+
+  <Accordion title="max_aliases — maximum player aliases">
+    **Type:** `<number>`
+
+    The maximum number of aliases a player can register.
+
+    ```mush
+    @config/set max_aliases=5
+    ```
+  </Accordion>
+
+  <Accordion title="whisper_loudness — whisper/noisy chance">
+    **Type:** `<number>`
+
+    The percentage chance that a `whisper/noisy` is overheard by others in the room.
+
+    ```mush
+    @config/set whisper_loudness=20
+    ```
+  </Accordion>
+
+  <Accordion title="keepalive_timeout — keepalive ping interval">
+    **Type:** `<time>`
+
+    How often the server sends an "Are you still there?" keepalive query to connected clients. This prevents idle connections from being dropped by routers or firewalls. Set to `0` to disable.
+
+    ```mush
+    @config/set keepalive_timeout=5m
+    ```
+  </Accordion>
+
+  <Accordion title="chunk_migrate — attributes migrated to disk cache per second">
+    **Type:** `<number>`
+
+    The maximum number of attributes that can be moved from memory to the disk cache per second. Tune this to balance memory usage against disk I/O.
+
+    ```mush
+    @config/set chunk_migrate=100
+    ```
+  </Accordion>
+</AccordionGroup>

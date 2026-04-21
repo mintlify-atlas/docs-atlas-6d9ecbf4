@@ -1,97 +1,67 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "SharpMUSH: Modern MUSH Server Documentation"
+description: "SharpMUSH is a modern MUSH server with Softcode scripting, web interface, and rich administration tools for running text-based multiplayer roleplay worlds."
 ---
 
-## Setting up
+SharpMUSH is a modern MUSH (Multi-User Shared Hallucination) server that combines the classic text-based roleplay experience with contemporary amenities. It features a **Softcode scripting language** for in-game customization, a web interface for remote access, and comprehensive tools for both players and administrators.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="What is SharpMUSH?" icon="circle-info" href="/introduction">
+    Learn what SharpMUSH is, how it works, and the key concepts every player and admin should know.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Historical Context" icon="landmark" href="/historical-context">
+    Understand the history of MUSH and MUD games and how SharpMUSH fits into that tradition.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Command Reference" icon="terminal" href="/commands/index">
+    Browse all available commands — from basic interaction commands to advanced wizard-level @ commands.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Function Reference" icon="function" href="/functions/index">
+    Explore hundreds of built-in Softcode functions for string manipulation, math, lists, objects, and more.
   </Card>
-</Columns>
+  <Card title="Code Style Guide" icon="code" href="/guides/code-style">
+    Best practices for writing clean, maintainable Softcode — covering commands, functions, and attribute trees.
+  </Card>
+  <Card title="Configuration" icon="sliders" href="/configuration/index">
+    Configure your SharpMUSH server — network settings, database options, game parameters, and more.
+  </Card>
+</CardGroup>
 
-## Create beautiful pages
+## Getting started
 
-Everything you need to create world-class documentation.
+<Steps>
+  <Step title="Connect to your server">
+    Connect to a SharpMUSH server using a Telnet client, a WebSocket-enabled MU* client, or the built-in web interface. Each connection creates a **Character** with attributes and a location in the game world.
+  </Step>
+  <Step title="Learn basic commands">
+    Start with fundamental commands: `look` to see your surroundings, `say` and `pose` to communicate, and `go` or `@teleport` to move between rooms. See the [Command Reference](/commands/index) for the full list.
+  </Step>
+  <Step title="Write Softcode">
+    Softcode is SharpMUSH's built-in scripting language. Create attributes on objects with `&ATTR_NAME object=value`, define custom commands with `$pattern` triggers, and call built-in functions like `iter()`, `get()`, and `pemit()` to build complex behaviors.
+  </Step>
+  <Step title="Administer your game">
+    Wizards — players with elevated permissions — can use `@` commands to build rooms, manage players, adjust configuration with `@config`, and store global commands in the Master Room (`#2` by default).
+  </Step>
+</Steps>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Key features
 
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<CardGroup cols={3}>
+  <Card title="Softcode scripting" icon="scroll">
+    A full domain-specific language built into the server — define commands, functions, and event handlers directly in the game world without restarting.
+  </Card>
+  <Card title="Locks & permissions" icon="lock">
+    Fine-grained access control using locks, flags, and object ownership. Control who can use, enter, or interact with any object.
+  </Card>
+  <Card title="JSON & SQL support" icon="database">
+    Advanced data handling with built-in JSON manipulation functions and SQL database access for persistent external data storage.
+  </Card>
+  <Card title="Web interface" icon="globe">
+    A modern web interface for connecting to and administering the server from any browser — no special client required.
+  </Card>
+  <Card title="Scene logging" icon="book">
+    Built-in scene logging system for capturing and archiving roleplay sessions.
+  </Card>
+  <Card title="Master Room" icon="house">
+    Wizards can store globally accessible commands and functions in the Master Room, making them available to all players server-wide.
+  </Card>
+</CardGroup>

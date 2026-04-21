@@ -1,0 +1,88 @@
+---
+title: "Object and action costs configuration in SharpMUSH"
+description: "Set the penny cost to create objects, dig rooms, open exits, link destinations, queue commands, search the database, and allocate player quota."
+---
+
+These options control how many pennies various actions cost. Adjusting costs lets you tune resource scarcity on your game — making objects expensive encourages players to spend their pennies carefully, while setting costs to zero removes the economy entirely.
+
+<Info>
+All cost values are integers representing pennies. Set any cost to `0` to make that action free. See [Limits](/configuration/limits) for options that control how many pennies players start with and how much they can accumulate.
+</Info>
+
+## Options
+
+<AccordionGroup>
+  <Accordion title="object_cost — cost to @create an object">
+    **Type:** `<number>`
+
+    How many pennies it costs to create a new thing using `@create`.
+
+    ```mush
+    @config/set object_cost=10
+    ```
+  </Accordion>
+
+  <Accordion title="exit_cost — cost to @open an exit">
+    **Type:** `<number>`
+
+    How many pennies it costs to open a new exit using `@open`.
+
+    ```mush
+    @config/set exit_cost=1
+    ```
+  </Accordion>
+
+  <Accordion title="link_cost — cost to @link an exit or object">
+    **Type:** `<number>`
+
+    How many pennies it costs to use `@link` to set a destination on an exit or object.
+
+    ```mush
+    @config/set link_cost=1
+    ```
+  </Accordion>
+
+  <Accordion title="room_cost — cost to @dig a room">
+    **Type:** `<number>`
+
+    How many pennies it costs to dig a new room using `@dig`.
+
+    ```mush
+    @config/set room_cost=10
+    ```
+  </Accordion>
+
+  <Accordion title="queue_cost — cost to queue a command">
+    **Type:** `<number>`
+
+    How many pennies it costs to queue a command (for example with `@wait` or `@trigger`). This cost is refunded when the command executes.
+
+    ```mush
+    @config/set queue_cost=0
+    ```
+
+    <Note>
+    The queue cost is normally refunded on execution. See `queue_loss` in [Limits](/configuration/limits) for a way to introduce a small chance that the refund does not occur.
+    </Note>
+  </Accordion>
+
+  <Accordion title="quota_cost — quota consumed per object">
+    **Type:** `<number>`
+
+    How much quota is deducted from a player's quota allowance each time they create an object. Applies only when `use_quota` is enabled.
+
+    ```mush
+    @config/set quota_cost=1
+    ```
+  </Accordion>
+
+  <Accordion title="find_cost — cost to use @search, @find, or @entrances">
+    **Type:** `<number>`
+
+    How many pennies it costs to run `@search`, `@find`, `@entrances`, or their softcode function equivalents (`search()`, `entrances()`).
+
+    ```mush
+    @config/set find_cost=100
+    ```
+  </Accordion>
+</AccordionGroup>

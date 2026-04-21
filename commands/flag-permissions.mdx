@@ -1,0 +1,150 @@
+---
+title: 'Flag permissions and powers in SharpMUSH'
+description: 'Learn how flag permissions control who can set, clear, and see flags. Covers the permission levels, visibility modifiers, powers, and the @power command.'
+---
+
+Flag permissions determine which players are allowed to set or clear a flag on an object they control, and which players can even see that a flag exists. They are defined per flag using `@flag/add` or `@flag/restrict`, and the same permission vocabulary applies to powers. Understanding this system is important whenever you create custom flags, define powers, or need to restrict privileged behavior to specific roles.
+
+## Permission levels
+
+The following permissions can be used in `<setperms>` or `<unsetperms>` to specify who may set or clear a flag on an object they control:
+
+| Permission | Who qualifies |
+|------------|---------------|
+| `any` | Any player who controls the object (default) |
+| `trusted` | Must pass a TRUST check |
+| `royalty` | Must be ROYALTY or WIZARD |
+| `wizard` | Must be WIZARD |
+| `god` | Must be God (#1) |
+
+Permissions are specified as a space-separated list. When multiple permissions are listed, the actor must satisfy all of them.
+
+```mush
+@flag/add VETERAN=V, player, trusted, any
+@flag/restrict VETERAN=royalty, any
+```
+
+In the second example, only ROYALTY or WIZARD players can set the flag, but any player who controls the object can clear it.
+
+## Visibility modifiers
+
+These modifiers are included in `<setperms>` and control who can see that a flag is present on an object:
+
+| Modifier | Who can see the flag |
+|----------|---------------------|
+| (none) | Anyone (default) |
+| `dark` | Only God (#1) |
+| `mdark` | WIZARD or ROYALTY only |
+| `odark` | The object's owner, plus WIZARD and ROYALTY |
+
+```mush
+@flag/add SECRETMARK=, any, dark wizard, dark wizard
+```
+
+<Info>
+Visibility modifiers only affect whether the flag is visible to observers. They do not change who can set or clear it — that is controlled by the permission levels above.
+</Info>
+
+## Behavioral modifiers
+
+These additional modifiers can appear in `<setperms>` to trigger side effects when the flag is set or cleared:
+
+| Modifier | Effect |
+|----------|--------|
+| `log` | Logs to the server log whenever the flag is set or cleared |
+| `event` | Triggers the `OBJECT_FLAG` event when the flag is set or cleared |
+
+```mush
+@flag/add MONITORED=, any, log event wizard, wizard
+```
+
+<Note>
+`log` and `event` are only meaningful in `<setperms>`. Including them in `<unsetperms>` has no effect.
+</Note>
+
+## Wizard and player boundaries
+
+SharpMUSH enforces a clear privilege boundary between ordinary players and staff:
+
+- Players can set and clear flags whose `<setperms>` / `<unsetperms>` allow `any` or `trusted`, as long as they control the object.
+- ROYALTY players can set and clear flags that require `royalty`.
+- WIZARD players satisfy both `royalty` and `wizard` checks.
+- God (#1) satisfies every permission check, including `god`.
+
+Custom flags default to `any`, meaning any player who controls an object can set them unless you explicitly restrict them.
+
+## Powers and the @power command
+
+Powers are a parallel system to flags that grant specific capabilities to individual objects without requiring full wizard status. They use the same permission vocabulary as flags.
+
+<AccordionGroup>
+  <Accordion title="@power — view and assign powers">
+    **Syntax**
+
+    ```mush
+    @power/list [<power name pattern>]
+    @power <power>
+    @power <object>=[!]<power>
+    ```
+
+    `@power/list` lists all defined powers. Pass a wildcard pattern to filter:
+
+    ```mush
+    @power/list tel*
+    ```
+
+    With a power name as the only argument, `@power` displays information about that power.
+
+    The third form sets or clears a power on an object, and is restricted to Wizards:
+
+    ```mush
+    @power mybot=Teleport
+    @power mybot=!Teleport
+    ```
+  </Accordion>
+
+  <Accordion title="@power/add — define a custom power (God only)">
+    **Syntax**
+
+    ```mush
+    @power/add <power>=[<letter>], [<type(s)>], [<setperms>], [<unsetperms>]
+    ```
+
+    All arguments after the power name are optional:
+
+    | Argument | Description |
+    |----------|-------------|
+    | `<letter>` | Single-letter abbreviation. Defaults to none. |
+    | `<type(s)>` | `any`, `room`, `thing`, `player`, or `exit`. Defaults to `any`. |
+    | `<setperms>` | Who can set and see the power. Defaults to `any`. |
+    | `<unsetperms>` | Who can clear the power. Defaults to the value of `<setperms>`. |
+
+    ```mush
+    @power/add Teleport=T, player, wizard, wizard
+    ```
+
+    Powers added with `@power/add` are saved with the database dump and do not need to be re-added at startup.
+  </Accordion>
+
+  <Accordion title="Modifying existing powers (God only)">
+    | Switch | Effect |
+    |--------|--------|
+    | `/alias <power>=<alias>` | Adds an alias for the power |
+    | `/letter <power>[=<letter>]` | Changes or removes the single-letter abbreviation |
+    | `/restrict <power>=[<setperms>], [<unsetperms>]` | Changes who can set or clear the power |
+    | `/type <power>=<type(s)>` | Changes which object types can carry the power |
+    | `/enable <power>` | Re-enables a disabled power |
+    | `/disable <power>` | Disables a power, making it invisible and unusable |
+    | `/delete <power>` | Removes the power from every object in the database and the power table permanently |
+
+    <Warning>
+    `/delete` is irreversible and strips the power from every object in the database. Use the exact power name or alias and confirm the action carefully before proceeding.
+    </Warning>
+  </Accordion>
+</AccordionGroup>
+
+## How flags and powers interact
+
+Flags and powers share the same permission vocabulary and behave consistently. The key practical difference is semantic: flags typically describe a persistent state or role (WIZARD, SAFE, DARK), while powers grant a specific capability that can be extended to non-wizard objects (Teleport, See_All, etc.).
+
+Both are saved to the database and survive server restarts. Both can be tested in softcode with `hasflag()` / `haspower()`, `andlflags()` / `andlpowers()`, and `orlflags()` / `orlpowers()`.

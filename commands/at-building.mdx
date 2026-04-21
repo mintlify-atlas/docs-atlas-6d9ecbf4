@@ -1,0 +1,341 @@
+---
+title: "@ Building Commands: Create, Link, and Destroy"
+description: "Reference for SharpMUSH @ building commands: @create, @dig, @open, @link, @name, @desc, @teleport, @clone, @parent, and @chown with syntax and examples."
+---
+
+Building commands let you construct and modify the game world. You can create new things, rooms, and exits with `@create`, `@dig`, and `@open`; connect them with `@link`; and manage ownership, names, descriptions, and hierarchy with the remaining commands. Most of these commands require you to control the target object, though some permit delegation via flags such as `LINK_OK` or `CHOWN_OK`.
+
+<AccordionGroup>
+  <Accordion title="@create — create a new thing">
+    **Syntax**
+
+    ```mush
+    @create <name>[=<cost>[,<dbref>]]
+    ```
+
+    Creates a new thing called `<name>`. Creating an object costs a certain number of pennies (see `@config object_cost`); you can specify a higher cost if you wish. This cost is refunded to you when the object is destroyed.
+
+    Some MUSHes limit the number of objects you can create by setting a quota.
+
+    Wizards and objects with the `pick_dbref` power can also specify the `<dbref>` of a garbage object to use when creating the object. Otherwise, the object is given the next available dbref.
+
+    **Examples**
+
+    ```mush
+    @create Treasure Chest
+    @create Fancy Widget=10
+    ```
+  </Accordion>
+
+  <Accordion title="@dig — create a new room">
+    **Syntax**
+
+    ```mush
+    @dig[/teleport] <room name>[=<exit to>, <exit from>, <room dbref>, <to dbref>, <from dbref>]
+    ```
+
+    Creates a new room named `<room name>`. Creating a room costs some pennies (see `@config room_cost`). If the `/teleport` switch is given, you will be teleported to the room after it is created.
+
+    If `<exit to>` is given, the MUSH automatically opens an exit from your current location to the new room. You can also specify `<exit from>` to create an exit back. Exit names may contain multiple aliases separated by semicolons (see `@name`). Opening exits costs pennies; see `@config exit_cost`.
+
+    Wizards and objects with the `pick_dbref` power can specify garbage dbrefs for the room and exits.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/teleport` | Teleport to the new room after creating it |
+
+    **Examples**
+
+    ```mush
+    @dig Kitchen
+    ```
+
+    Creates a new room named `Kitchen`. You will be told its dbref.
+
+    ```mush
+    @dig Kitchen=Kitchen <N>;n;north;kitchen;k
+    ```
+
+    Creates the room and opens an exit to it named `Kitchen <N>` with aliases `n`, `north`, `kitchen`, and `k`. No return exit is created.
+
+    ```mush
+    @dig Kitchen=Kitchen <N>;n;north;kitchen;k, Out <S>;s;south;out;o
+    ```
+
+    As above, but also creates a return exit named `Out <S>` with aliases `s`, `south`, `out`, and `o`.
+  </Accordion>
+
+  <Accordion title="@open — open an exit">
+    **Syntax**
+
+    ```mush
+    @open <exit name>[=<destination>,<return exit name>,<source room>,<dbref>,<return dbref>]
+    ```
+
+    Opens an exit named `<exit name>` in your current location, or in `<source room>` if specified. Exits can only be opened from rooms. If a `<destination>` is given, the exit is linked to that object. If you lack permission to link to `<destination>`, the exit is created but unlinked.
+
+    If `<return exit name>` is given, the MUSH attempts to open an exit back from `<destination>` and link it to the source room.
+
+    Both `<exit name>` and `<return exit name>` can include aliases separated by semicolons. To open an exit in a room, you must control the room, have the `Open_Anywhere` power, or the room must be set `OPEN_OK` and you must pass its `@lock/open`.
+
+    Wizards and objects with the `pick_dbref` power can specify garbage dbrefs for the exits.
+
+    **Example**
+
+    ```mush
+    @open Up <U>;up;u;climb=#255, Down <D>;down;d;fall
+    ```
+  </Accordion>
+
+  <Accordion title="@link — link an object to a destination">
+    **Syntax**
+
+    ```mush
+    @link[/preserve] <object>=[<dbref> | here | home | variable]
+    ```
+
+    Links `<object>` to a room or thing. Linking a thing or player sets its home. Linking a room sets its drop-to room (where dropped objects go). Most often, `@link` is used to link or relink an exit to a destination room.
+
+    To link an exit, you must own or control the destination, or it must be set `LINK_OK`. If the exit is unlinked and you pass its `@lock/link`, you may link it even without owning it — in this case, the exit is `@chown`ed to you and set `HALT`. The wizard-only `/preserve` switch links without chowning or halting.
+
+    If the destination is `variable`, the exit destination is determined at travel time by evaluating the `DESTINATION` attribute (like a `U()` function). If no `DESTINATION` attribute exists, `EXITTO` is tried.
+
+    If the destination is `home`, travelers through the exit are sent to their homes.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/preserve` | Link without `@chown`ing or halting the exit (wizard only) |
+
+    **Examples**
+
+    ```mush
+    @link north=#42
+    @link here=home
+    @link exit=#0/variable
+    ```
+  </Accordion>
+
+  <Accordion title="@unlink — remove a link or drop-to">
+    **Syntax**
+
+    ```mush
+    @unlink <exit>
+    @unlink <room>
+    ```
+
+    The first form unlinks an exit from its destination. Unlinked exits may be picked up, dropped elsewhere, or relinked by anyone. Relinking an unlinked exit will `@chown` it to you if you do not already own it.
+
+    The second form removes the drop-to on a room.
+
+    **Examples**
+
+    ```mush
+    @unlink north
+    @unlink here
+    ```
+  </Accordion>
+
+  <Accordion title="@destroy / @recycle / @nuke — destroy an object">
+    **Syntax**
+
+    ```mush
+    @destroy[/override] <object>
+    @recycle[/override] <object>
+    @nuke <object>
+    ```
+
+    `@destroy` marks `<object>` for destruction, or destroys it instantly if it was already marked. You must control `<object>`, control its source or destination room (for exits), or it must be set `DESTROY_OK` and you must pass its `@lock/destroy`.
+
+    To destroy objects set `SAFE`, use `@destroy/override` or `@nuke`. If the `really_safe` config option is on, even `@nuke` cannot destroy `SAFE` objects; you must clear the `SAFE` flag first.
+
+    `@recycle` is an alias for `@destroy`. Some MUSHes disable `@destroy` and only use `@recycle` to prevent mistyping. `@nuke` is an alias for `@destroy/override`.
+
+    **Destruction process**
+
+    When an object is marked for destruction, the `GOING` flag is set and its `@adestroy` attribute is triggered (if the `adestroy` config option is true). Rooms also mark their exits for destruction. The MUSH checks for `GOING` objects roughly every ten minutes; each one is given the `GOING_TWICE` flag and destroyed on the next cycle. Use `@undestroy` to save it, or `@destroy` again to destroy it immediately.
+
+    When destroyed, queued commands, `@waits`, and semaphores are drained, and the owner receives a quota and cost refund.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/override` | Destroy objects with the `SAFE` flag (unless `really_safe` is on) |
+  </Accordion>
+
+  <Accordion title="@name — rename an object or set aliases">
+    **Syntax**
+
+    ```mush
+    @name <object>=<new name>
+    @name <player|exit>=<new name>[;<alias1>[;<aliasN>]]
+    ```
+
+    Changes the name of `<object>` to `<new name>`. Players can change their name to anything valid that is not already used by another player as a name or alias.
+
+    You can change the alias for a player or exit by appending aliases after the new name, separated by semicolons. A trailing semicolon with no aliases clears the existing alias.
+
+    When the name is changed, `ONAME` and `ANAME` verb attributes are triggered.
+
+    **Examples**
+
+    ```mush
+    @name here=My Room
+    ```
+
+    ```mush
+    @name me=Mike;Michael;m
+    ```
+
+    ```text
+    Alias set.
+    Name set.
+    ```
+
+    ```mush
+    @name me=Obi Wan;
+    ```
+
+    ```text
+    Alias removed.
+    Name set.
+    ```
+  </Accordion>
+
+  <Accordion title="@describe / @desc — set an object's description">
+    **Syntax**
+
+    ```mush
+    @describe <object>[=<description>]
+    @desc <object>[=<description>]
+    ```
+
+    Sets the description of the object, which is seen when something uses `look` on the object. Every object should have a description. Things, players, and exits with no description display "You see nothing special." Rooms with no description show nothing.
+
+    The description can be formatted using the `@descformat` attribute, which is particularly useful for `@parent`s and ancestors. When inside a thing or player, `@idescribe` is shown instead, if set.
+
+    `@describe` can be abbreviated as `@desc`.
+
+    **Example**
+
+    ```mush
+    @desc here=A cozy kitchen with the smell of fresh bread.
+    ```
+  </Accordion>
+
+  <Accordion title="@teleport — move an object to a new location">
+    **Syntax**
+
+    ```mush
+    @teleport[/<switches>] [<object>=]<destination>
+    @teleport/list[/<switches>] <object-list>=<destination>
+    ```
+
+    Teleports `<object>` to `<destination>`. `<object>` can be a player, thing, or exit, and defaults to yourself. The destination must be `JUMP_OK` or controlled by you, and you must control `<object>` or its current location. The destination room cannot be teleport-locked against `<object>`. Mortals cannot teleport `HEAVY` objects.
+
+    If `/list` is given, each object in `<object-list>` is teleported to `<destination>`. Names containing spaces should be enclosed in double quotes.
+
+    Teleportation from a room can be blocked by the `NO_TEL` flag. Wizards can always teleport regardless of `NO_TEL` or teleport locks.
+
+    Using `home` as the destination has the same effect as the `home` command and does not trigger teleport messages.
+
+    Teleportation triggers `@oxtport`/`@tport`/`@otport`/`@atport` attributes, unless `<destination>` is an exit or the `/silent` switch is given.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/list` | Teleport a space-separated list of objects |
+    | `/silent` | Suppress teleport attribute triggers |
+    | `/inside` | Send player to the inventory of target (privileged; for teleporting a player to another player) |
+
+    **Examples**
+
+    ```mush
+    @teleport here=#42
+    @teleport Bob=#0
+    @teleport/list "Alice" "Bob"=#100
+    ```
+  </Accordion>
+
+  <Accordion title="@clone — copy an existing object">
+    **Syntax**
+
+    ```mush
+    @clone <object>[=<new name>[, <dbref>]]
+    @clone/preserve <object>[=<new name>[, <dbref>]]
+    ```
+
+    Creates a copy of `<object>`. The clone has the same name unless `<new name>` is specified. You can only clone things, rooms, and exits — not players. You must control `<object>`. The new object is owned by the player performing `@clone`.
+
+    When cloning things and exits, the clone is placed in your current location, not the location of `<object>`. Cloning a room does not clone its exits or contents.
+
+    Normally, Wizard and Royalty flags, `@powers`, and `@warnings` are stripped from the clone. Wizards may use `/preserve` to prevent this.
+
+    To clone a room and all its exits:
+
+    ```mush
+    @teleport setq(0,%L)[clone(here)]
+    @dolist lexits(%q0)=@clone ##
+    ```
+
+    <Note>
+      If `@create` is restricted or disabled, `@clone` is also restricted or disabled.
+    </Note>
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/preserve` | Do not strip privileged flags and powers (wizard only) |
+  </Accordion>
+
+  <Accordion title="@parent — set an object's parent">
+    **Syntax**
+
+    ```mush
+    @parent <object>[=<parent>]
+    ```
+
+    Sets the parent of `<object>` to `<parent>`. If no `<parent>` is given, or `<parent>` is `none`, the parent is cleared. You must control `<object>`, and must either control `<parent>` or it must be set `LINK_OK` and you must pass its `@lock/parent`.
+
+    **Examples**
+
+    ```mush
+    @parent sword=#200
+    @parent sword=none
+    ```
+  </Accordion>
+
+  <Accordion title="@chown — change object ownership">
+    **Syntax**
+
+    ```mush
+    @chown[/preserve] <object>=<player>
+    @chown <object>/<attribute>=<player>
+    ```
+
+    Changes the ownership of `<object>` to `<player>`. You can `@chown` things, rooms, or exits; players always own themselves. To chown a thing, you must be carrying it. If you do not own an object, you can only chown it if it has the `CHOWN_OK` flag and you pass its `@lock/chown`. Non-wizards can only `@chown` objects to themselves or a Zone Master whose zone-lock they pass.
+
+    Normally, `@chown` clears privileged flags and powers and sets the object `HALT`. Wizards can use `/preserve` to skip this. Using `/preserve` on an active object with queued commands is not recommended.
+
+    If `/<attribute>` is specified, it acts as an alias for `@atrchown`.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/preserve` | Do not clear privileged flags, powers, or set HALT (wizard only) |
+
+    **Examples**
+
+    ```mush
+    @chown here=me
+    @chown box=Soundwave
+    ```
+  </Accordion>
+</AccordionGroup>

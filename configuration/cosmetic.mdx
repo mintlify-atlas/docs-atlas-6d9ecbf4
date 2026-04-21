@@ -1,0 +1,212 @@
+---
+title: "Cosmetic and display configuration in SharpMUSH"
+description: "Customize currency names, ANSI highlighting, monikers, float precision, exit list style, wall message prefixes, and other display and formatting settings."
+---
+
+These options control how SharpMUSH formats and presents information to players. They cover everything from what your in-game currency is called, to how exits are listed, to what prefix appears before broadcast messages.
+
+## Currency and naming
+
+<AccordionGroup>
+  <Accordion title="money_singular — singular currency name">
+    **Type:** `<string>`
+
+    The name used when referring to a single unit of in-game currency. Displayed in commands like `score` and object descriptions.
+
+    ```mush
+    @config/set money_singular=penny
+    ```
+  </Accordion>
+
+  <Accordion title="money_plural — plural currency name">
+    **Type:** `<string>`
+
+    The name used when referring to multiple units of in-game currency.
+
+    ```mush
+    @config/set money_plural=pennies
+    ```
+  </Accordion>
+
+  <Accordion title="player_name_spaces — allow spaces in player names">
+    **Type:** `<boolean>`
+
+    When `Yes`, player names can contain spaces. When `No`, spaces are not permitted in names.
+
+    ```mush
+    @config/set player_name_spaces=No
+    ```
+  </Accordion>
+
+  <Accordion title="only_ascii_in_names — restrict names to ASCII characters">
+    **Type:** `<boolean>`
+
+    When `Yes`, player and object names must contain only ASCII characters. When `No`, extended (non-ASCII) characters are permitted in names.
+
+    ```mush
+    @config/set only_ascii_in_names=No
+    ```
+  </Accordion>
+
+  <Accordion title="player_name_len — maximum player name length">
+    **Type:** `<number>`
+
+    The maximum number of characters allowed in a player name. See also the [limits](/configuration/limits) page for other size constraints.
+
+    ```mush
+    @config/set player_name_len=30
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Appearance and formatting
+
+<AccordionGroup>
+  <Accordion title="ansi_names — highlight names in look output">
+    **Type:** `<boolean>`
+
+    When `Yes`, object and player names shown in `look` output are highlighted using ANSI colour codes.
+
+    ```mush
+    @config/set ansi_names=Yes
+    ```
+  </Accordion>
+
+  <Accordion title="monikers — where @monikers are displayed">
+    **Type:** `<list>`
+
+    Controls in which contexts `@moniker` display names appear. See the `monikers` help topic in-game for the accepted list values.
+
+    ```mush
+    @config/set monikers=all
+    ```
+  </Accordion>
+
+  <Accordion title="float_precision — floating-point decimal digits">
+    **Type:** `<number>`
+
+    How many digits after the decimal point are kept when formatting the result of a floating-point function.
+
+    ```mush
+    @config/set float_precision=6
+    ```
+  </Accordion>
+
+  <Accordion title="comma_exit_list — comma-separated exit listing">
+    **Type:** `<boolean>`
+
+    When `Yes`, exits are shown as `North, East, and West`. When `No`, they are listed as `North East West` without commas.
+
+    ```mush
+    @config/set comma_exit_list=Yes
+    ```
+  </Accordion>
+
+  <Accordion title="newline_one_char — strlen(%r) equals 1">
+    **Type:** `<boolean>`
+
+    When `Yes`, the string length of `%r` (a newline) is reported as `1`. When `No`, it reflects the actual byte length of the line-ending sequence.
+
+    ```mush
+    @config/set newline_one_char=Yes
+    ```
+  </Accordion>
+
+  <Accordion title="flags_on_examine — show flag names on examine">
+    **Type:** `<boolean>`
+
+    When `Yes`, the full names of flags (for example, `WIZARD DARK`) are included in `examine` output. When `No`, only the flag letter abbreviations are shown.
+
+    ```mush
+    @config/set flags_on_examine=Yes
+    ```
+  </Accordion>
+
+  <Accordion title="ex_public_attribs — show visual attributes on examine">
+    **Type:** `<boolean>`
+
+    When `Yes`, examining an object you do not own shows its visual (non-dark, non-wizard) attributes. When `No`, examine only shows attributes you control.
+
+    ```mush
+    @config/set ex_public_attribs=Yes
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Broadcast message prefixes
+
+<AccordionGroup>
+  <Accordion title="wizwall_prefix — prefix for @wizwall messages">
+    **Type:** `<string>`
+
+    The text prepended to messages sent with `@wizwall`.
+
+    ```mush
+    @config/set wizwall_prefix=Wizard Broadcast:
+    ```
+  </Accordion>
+
+  <Accordion title="rwall_prefix — prefix for @rwall messages">
+    **Type:** `<string>`
+
+    The text prepended to messages sent with `@rwall`.
+
+    ```mush
+    @config/set rwall_prefix=Royal Broadcast:
+    ```
+  </Accordion>
+
+  <Accordion title="wall_prefix — prefix for @wall messages">
+    **Type:** `<string>`
+
+    The text prepended to messages sent with `@wall`.
+
+    ```mush
+    @config/set wall_prefix=Broadcast:
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Connection and chat display
+
+<AccordionGroup>
+  <Accordion title="announce_connects — announce connects and disconnects">
+    **Type:** `<boolean>`
+
+    When `Yes`, player connections and disconnections are announced to players who do not have the `HEAR_CONNECT` flag set, and broadcast to channels.
+
+    ```mush
+    @config/set announce_connects=Yes
+    ```
+  </Accordion>
+
+  <Accordion title="count_all — WHO count includes hidden connections">
+    **Type:** `<boolean>`
+
+    When `Yes`, the count of connected players shown in `WHO` includes hidden (dark) connections even for mortal players. When `No`, mortals see only visible connections.
+
+    ```mush
+    @config/set count_all=No
+    ```
+  </Accordion>
+
+  <Accordion title="page_aliases — include aliases in page listings">
+    **Type:** `<boolean>`
+
+    When `Yes`, alias information is included in page listings. For example, a paging line might read `Foo(F) pages: Hello` instead of just `Foo pages: Hello`.
+
+    ```mush
+    @config/set page_aliases=Yes
+    ```
+  </Accordion>
+
+  <Accordion title="chat_strip_quote — strip leading quote from +chan">
+    **Type:** `<boolean>`
+
+    When `Yes`, the `+channel "message` syntax strips the leading `"` from the message before sending it. When `No`, the quote character is included in the output.
+
+    ```mush
+    @config/set chat_strip_quote=Yes
+    ```
+  </Accordion>
+</AccordionGroup>

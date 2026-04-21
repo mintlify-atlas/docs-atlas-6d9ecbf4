@@ -1,0 +1,138 @@
+---
+title: "Network and connection configuration in SharpMUSH"
+description: "Configure the mud name, URL, DNS resolution, login settings, guest access, Pueblo support, SQL platform, and SSL certificate options."
+---
+
+These options control how SharpMUSH presents itself on the network and which connection types it accepts. Changes take effect immediately when set with `@config/set` and do not require a restart.
+
+## Options
+
+<AccordionGroup>
+  <Accordion title="mud_name — the name of this MUSH">
+    **Type:** `<string>`
+
+    The name of the MUSH, reported by `mudname()`, `@version`, and similar commands. Set this to match your game's identity.
+
+    ```mush
+    @config/set mud_name=My SharpMUSH Game
+    ```
+  </Accordion>
+
+  <Accordion title="mud_url — web redirect URL">
+    **Type:** `<string>`
+
+    When set, the welcome screen is wrapped in `<!-- ... -->` comments for all clients, and web browsers connecting to the MUSH port are redirected to this URL.
+
+    ```mush
+    @config/set mud_url=https://www.example.com
+    ```
+
+    <Tip>
+    Leave this unset if you do not want the welcome message hidden from web browsers.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="http_handler — dbref for HTTP request handling">
+    **Type:** `<dbref/number>`
+
+    When set to a valid object, that object handles HTTP requests arriving on the MUSH port. Set to `-1` or an invalid dbref to disable HTTP support.
+
+    ```mush
+    @config/set http_handler=#42
+    ```
+  </Accordion>
+
+  <Accordion title="http_per_second — HTTP request rate limit">
+    **Type:** `<number>`
+
+    Limits the number of HTTP requests the server accepts per second. Set to `0` for no limit.
+
+    ```mush
+    @config/set http_per_second=10
+    ```
+  </Accordion>
+
+  <Accordion title="use_dns — resolve IP addresses to hostnames">
+    **Type:** `<boolean>`
+
+    Controls whether incoming IP addresses are resolved into hostnames. Disabling DNS lookups can improve connection performance if your DNS server is slow or unreliable.
+
+    ```mush
+    @config/set use_dns=Yes
+    ```
+  </Accordion>
+
+  <Accordion title="logins — enable mortal logins">
+    **Type:** `<boolean>`
+
+    When set to `No`, mortal players cannot log in. Wizards are unaffected. Useful for maintenance periods.
+
+    ```mush
+    @config/set logins=Yes
+    ```
+  </Accordion>
+
+  <Accordion title="player_creation — allow CREATE from the login screen">
+    **Type:** `<boolean>`
+
+    Controls whether new players can use the `CREATE` command at the login screen to register an account without wizard assistance.
+
+    ```mush
+    @config/set player_creation=Yes
+    ```
+  </Accordion>
+
+  <Accordion title="guests — allow guest logins">
+    **Type:** `<boolean>`
+
+    When enabled, players can log in as a guest without creating a full account. Guest accounts are drawn from the pool of guest player objects in the database.
+
+    ```mush
+    @config/set guests=Yes
+    ```
+  </Accordion>
+
+  <Accordion title="pueblo — enable Pueblo client support">
+    **Type:** `<boolean>`
+
+    Turns on Pueblo HTML client support. When enabled, the server sends Pueblo-compatible output to clients that identify themselves as Pueblo-capable.
+
+    ```mush
+    @config/set pueblo=Yes
+    ```
+  </Accordion>
+
+  <Accordion title="sql_platform — SQL server type">
+    **Type:** `<string>`
+
+    Specifies which SQL backend to connect to. Accepted values are `mysql`, `postgresql`, `sqlite`, or `disabled`.
+
+    ```mush
+    @config/set sql_platform=sqlite
+    ```
+
+    <Warning>
+    Changing the SQL platform at runtime does not migrate data. Make sure the target database is configured before switching platforms.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="sql_host — SQL server hostname or IP">
+    **Type:** `<string>`
+
+    The hostname or IP address of the SQL server. Used when `sql_platform` is set to `mysql` or `postgresql`.
+
+    ```mush
+    @config/set sql_host=localhost
+    ```
+  </Accordion>
+
+  <Accordion title="ssl_require_client_cert — verify SSL client certificates">
+    **Type:** `<boolean>`
+
+    When enabled, the server verifies client certificates during SSL/TLS handshakes. Clients without a valid certificate are rejected.
+
+    ```mush
+    @config/set ssl_require_client_cert=No
+    ```
+  </Accordion>
+</AccordionGroup>

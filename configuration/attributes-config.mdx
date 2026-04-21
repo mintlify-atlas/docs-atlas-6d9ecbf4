@@ -1,0 +1,164 @@
+---
+title: "Attribute behaviour and TinyMUSH compatibility in SharpMUSH"
+description: "Toggle attribute triggers like @adestroy and @amail, control player listen hooks, remote desc access, empty attributes, and TinyMUSH compatibility modes."
+---
+
+These options control which standard attribute triggers are active and how attributes behave. This page also covers the TinyMUSH compatibility options that adjust how SharpMUSH handles null strings, boolean values, and other cases where PennMUSH and TinyMUSH differ.
+
+## Attribute trigger options
+
+<AccordionGroup>
+  <Accordion title="adestroy — enable @adestroy attribute">
+    **Type:** `<boolean>`
+
+    When `Yes`, the `@adestroy` attribute on an object is evaluated when that object is destroyed.
+
+    ```mush
+    @config/set adestroy=Yes
+    ```
+  </Accordion>
+
+  <Accordion title="amail — enable @amail attribute">
+    **Type:** `<boolean>`
+
+    When `Yes`, the `@amail` attribute on a player is evaluated when they receive a `@mail` message.
+
+    ```mush
+    @config/set amail=Yes
+    ```
+  </Accordion>
+
+  <Accordion title="player_listen — check @listen on players">
+    **Type:** `<boolean>`
+
+    When `Yes`, the `@listen` attribute is evaluated on player objects as well as things and rooms.
+
+    ```mush
+    @config/set player_listen=Yes
+    ```
+  </Accordion>
+
+  <Accordion title="player_ahear — trigger @ahear on players">
+    **Type:** `<boolean>`
+
+    When `Yes`, the `@ahear` attribute is triggered on player objects, not just things and rooms.
+
+    ```mush
+    @config/set player_ahear=Yes
+    ```
+  </Accordion>
+
+  <Accordion title="startups — run @startup at restart">
+    **Type:** `<boolean>`
+
+    When `Yes`, `@startup` attributes on objects are evaluated when the MUSH restarts.
+
+    ```mush
+    @config/set startups=Yes
+    ```
+  </Accordion>
+
+  <Accordion title="room_connects — trigger @aconnect and @adisconnect on rooms">
+    **Type:** `<boolean>`
+
+    When `Yes`, the `@aconnect` and `@adisconnect` attributes are triggered on rooms when a player connects or disconnects in that location.
+
+    ```mush
+    @config/set room_connects=Yes
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Attribute access and storage
+
+<AccordionGroup>
+  <Accordion title="read_remote_desc — allow remote @desc retrieval">
+    **Type:** `<boolean>`
+
+    When `Yes`, any player can remotely retrieve the `@desc` attribute of an object they are not in the same location as — for example, through the `get()` function.
+
+    ```mush
+    @config/set read_remote_desc=Yes
+    ```
+  </Accordion>
+
+  <Accordion title="empty_attrs — allow empty-string attributes">
+    **Type:** `<boolean>`
+
+    When `Yes`, attributes can be set to an empty string value without being automatically deleted.
+
+    ```mush
+    @config/set empty_attrs=No
+    ```
+  </Accordion>
+
+  <Accordion title="reverse_shs — reverse endianness of SHS password encryption">
+    **Type:** `<boolean>`
+
+    Reverses the byte order used in the SHS password hashing algorithm.
+
+    ```mush
+    @config/set reverse_shs=No
+    ```
+
+    <Warning>
+    Changing `reverse_shs` will invalidate all existing hashed passwords, making it impossible for players to log in. Only change this if you are migrating from a server where this setting was different and you know what you are doing.
+    </Warning>
+  </Accordion>
+</AccordionGroup>
+
+## TinyMUSH compatibility options
+
+These options adjust SharpMUSH's behaviour to be more compatible with TinyMUSH-family servers. They are disabled by default to preserve standard PennMUSH behaviour.
+
+<AccordionGroup>
+  <Accordion title="null_eq_zero — treat null string as 0 in numeric context">
+    **Type:** `<boolean>`
+
+    When `Yes`, a null string supplied where a number is expected is treated as `0` rather than producing an error.
+
+    ```mush
+    @config/set null_eq_zero=No
+    ```
+  </Accordion>
+
+  <Accordion title="tiny_booleans — TinyMUSH-style boolean evaluation">
+    **Type:** `<boolean>`
+
+    When `Yes`, only non-zero numbers are considered true, matching TinyMUSH boolean semantics. When `No`, PennMUSH boolean rules apply.
+
+    ```mush
+    @config/set tiny_booleans=No
+    ```
+  </Accordion>
+
+  <Accordion title="tiny_trim_fun — reverse trim() argument order">
+    **Type:** `<boolean>`
+
+    When `Yes`, the second and third arguments to `trim()` are reversed to match TinyMUSH's argument order.
+
+    ```mush
+    @config/set tiny_trim_fun=No
+    ```
+  </Accordion>
+
+  <Accordion title="tiny_math — treat non-numeric strings as 0">
+    **Type:** `<boolean>`
+
+    When `Yes`, a non-numeric string supplied where a number is expected is treated as `0`. This is a broader form of `null_eq_zero` that applies to any non-numeric string, not just the empty string.
+
+    ```mush
+    @config/set tiny_math=No
+    ```
+  </Accordion>
+
+  <Accordion title="silent_pemit — @pemit defaults to @pemit/silent">
+    **Type:** `<boolean>`
+
+    When `Yes`, `@pemit` behaves as `@pemit/silent` by default, suppressing the sender's copy of the message. When `No`, the sender sees their own `@pemit` output.
+
+    ```mush
+    @config/set silent_pemit=No
+    ```
+  </Accordion>
+</AccordionGroup>

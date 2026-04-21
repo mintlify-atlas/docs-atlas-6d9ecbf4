@@ -1,0 +1,208 @@
+---
+title: "Information Commands: look, examine, WHO, score, brief, news"
+description: "Reference for SharpMUSH information commands including look, examine, WHO, DOING, score, brief, and news with syntax, switches, and usage notes."
+---
+
+Information commands give you visibility into your surroundings, the attributes on objects you control, and the state of the broader game world. Whether you need to describe a room, inspect an object's code, check who is online, or review your current balance, these commands cover the full range of in-game observation.
+
+<AccordionGroup>
+  <Accordion title="look — view the description of a room or object">
+    **Syntax**
+
+    ```mush
+    look [<object>]
+    look <container>'s <object>
+    look <exit>'s <object>
+    look/outside [<object>]
+    l [<object>]
+    ```
+
+    Displays the description of `<object>`, or your current room if no object is named. You can look at objects inside a container as long as it is not set `OPAQUE`, and at objects on the other side of an exit if the exit is set `TRANSPARENT` or `CLOUDY`.
+
+    If you are inside a container, `look/outside` lets you see the room the container is in, or other objects in the container's location, as long as the container is not set `OPAQUE`.
+
+    When you look at a location, you normally see the description, the list of contents, and the obvious exits. For a container object, you see its interior description (`@idescribe`) if one is set. Objects that are not set `OPAQUE` show their inventory contents. `DARK` items in your location are hidden from content lists, but can still be looked at directly by name.
+
+    If the room is set `DARK`, you will not see any exits or contents unless they are individually set `LIGHT`.
+
+    `look` may be abbreviated `l` and is sometimes aliased as `read`.
+
+    **Examples**
+
+    ```mush
+    look
+    ```
+
+    ```mush
+    l torch
+    ```
+
+    ```mush
+    look chest's velvet bag
+    ```
+
+    ```mush
+    look/outside
+    ```
+  </Accordion>
+
+  <Accordion title="examine — inspect all details of an object">
+    **Syntax**
+
+    ```mush
+    examine[/<switches>] <object>[/<attribute>]
+    ex <object>[/<attribute>]
+    ```
+
+    Displays all available information about `<object>`, which may be an object, `me`, or `here`. You must control the object to see its full details; if you do not own it or it is not visible, you will only see the owner's name.
+
+    An optional `/<attribute>` parameter limits the output to that attribute. Wildcard patterns are supported:
+
+    | Wildcard | Matches |
+    |---|---|
+    | `*` | Any characters except a backtick (`` ` ``) |
+    | `?` | A single character except a backtick |
+    | `**` | Any characters including backticks |
+
+    For example, `ex me/v**` shows all attributes on yourself that begin with `v`.
+
+    **Switches**
+
+    | Switch | Description |
+    |---|---|
+    | `/brief` | Equivalent to the `brief` command |
+    | `/debug` | Wizard-only; shows raw field values |
+    | `/mortal` | Shows the object as a non-owner mortal would see it; ignores the `VISUAL` flag but not attribute flags |
+    | `/parent` | Shows attributes that would be inherited from parent objects |
+    | `/all` | Includes `VEILED` attribute values |
+    | `/opaque` | Omits contents listings |
+
+    **Examples**
+
+    ```mush
+    examine me
+    ```
+
+    ```mush
+    ex here/desc
+    ```
+
+    ```mush
+    examine chest/v**
+    ```
+
+    ```mush
+    examine/mortal Bob
+    ```
+  </Accordion>
+
+  <Accordion title="WHO / DOING — list connected players">
+    **Syntax**
+
+    ```mush
+    WHO [<pattern>]
+    DOING [<pattern>]
+    ```
+
+    `WHO` shows a list of currently connected players. For mortals, the output includes each player's name, total connection time, idle time, and their `@doing` message. Hidden players are not shown to mortals.
+
+    For admins, `WHO` additionally shows each player's location, number of commands typed, descriptor or port number, and connecting hostname. Hidden players and unauthenticated connections at the login screen are also included.
+
+    `DOING` gives admins the same mortal-level view that `WHO` shows regular players, but includes dark and hidden players.
+
+    If `<pattern>` is given, only players whose names begin with `<pattern>` are shown. If `<pattern>` contains a wildcard, players whose names or aliases match the pattern are shown.
+
+    **Examples**
+
+    ```mush
+    WHO
+    ```
+
+    ```mush
+    WHO Air*
+    ```
+
+    ```mush
+    DOING
+    ```
+
+    <Note>
+      The `WHO` command at the login screen is entirely separate from the in-game `WHO` command and is not affected by any in-game hooks or softcode. Use the `WHO_FILE` config option to customise the login-screen version.
+    </Note>
+
+    <Tip>
+      Games with a softcoded `who` command can keep it separate from the built-in `WHO` using an `@hook/ignore`. Place the hook in an `@startup` on a low-dbref object so it survives reboots.
+
+      ```mush
+      &HOOK`WHO <object>=not(comp(left(%c,3),WHO))
+      @hook/ignore WHO=<object>,HOOK`WHO
+      ```
+    </Tip>
+  </Accordion>
+
+  <Accordion title="score — check your current penny balance">
+    **Syntax**
+
+    ```mush
+    score
+    ```
+
+    Displays how many pennies you currently have. This is useful for monitoring whether a looping machine is draining your funds — a rapidly dropping balance is a reliable sign that a queue loop is running against you. MUSH money may also be used for purchases, `@cost` interactions, and other game mechanics.
+
+    **Example**
+
+    ```mush
+    score
+    ```
+
+    ```text
+    You have 42 pennies.
+    ```
+  </Accordion>
+
+  <Accordion title="brief — show object summary without attributes">
+    **Syntax**
+
+    ```mush
+    brief[/opaque] [<object>]
+    ```
+
+    Shows an abbreviated summary of an object: its name, owner, zone, type, flags, powers, locks, channels, warnings, home, and location. Unlike `examine`, it does not print the object's attributes. Contents of `<object>` are included unless the `/opaque` switch is given.
+
+    `<object>` defaults to `here` if omitted.
+
+    **Examples**
+
+    ```mush
+    brief
+    ```
+
+    ```mush
+    brief/opaque me
+    ```
+
+    ```mush
+    brief chest
+    ```
+  </Accordion>
+
+  <Accordion title="news — read game news and announcements">
+    **Syntax**
+
+    ```mush
+    news [<topic>]
+    ```
+
+    Displays game news entries. The news system works the same way as the help system. Many MUSHes use it to publish rules, theme documentation, and information about custom commands. Reading it regularly is recommended, especially on a new game.
+
+    **Examples**
+
+    ```mush
+    news
+    ```
+
+    ```mush
+    news rules
+    ```
+  </Accordion>
+</AccordionGroup>

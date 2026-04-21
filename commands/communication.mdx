@@ -1,0 +1,221 @@
+---
+title: "Communication Commands: say, pose, page, whisper"
+description: "Reference for all SharpMUSH communication commands including say, pose, semipose, whisper, page, think, and hidden connect variants."
+---
+
+Communication commands let you speak to others in your location, send private messages across the game, and control how your own session appears when you connect. Each command has its own syntax and scope — from in-room speech and poses to cross-game pages and silent self-messages.
+
+<AccordionGroup>
+  <Accordion title="say — speak out loud in the current room">
+    **Syntax**
+
+    ```mush
+    say[/noeval] <message>
+    "<message>
+    ```
+
+    Sends `<message>` to all players in your current location, enclosed in double-quotes. The single double-quote character `"` is the standard shorthand.
+
+    If the `/noeval` switch is given, `<message>` is not evaluated before being sent.
+
+    If you have a `SPEECHMOD` attribute set, it is evaluated with `<message>` as `%0` and `"` as `%1`. The result replaces the message as long as it evaluates to a non-empty string.
+
+    If `<message>` begins with a double-quote and the `chat_strip_quote` config option is on, the leading `"` is stripped.
+
+    **Examples**
+
+    ```mush
+    "Hello, everyone!
+    ```
+
+    ```text
+    Bob says, "Hello, everyone!"
+    ```
+
+    ```mush
+    say/noeval Hello, %n!
+    ```
+
+    ```text
+    Bob says, "Hello, %n!"
+    ```
+
+    <Note>
+      If `SPEECHMOD` returns an empty string, the original message is shown unchanged.
+    </Note>
+  </Accordion>
+
+  <Accordion title="pose and semipose — perform an action">
+    **Syntax**
+
+    ```mush
+    pose[/noeval] <action>
+    :<action>
+    ```
+
+    ```mush
+    pose/nospace[/noeval] <action>
+    semipose[/noeval] <action>
+    ;<action>
+    ```
+
+    `pose` displays your name, a space, then `<action>` to everyone in your location. `semipose` (or `pose/nospace`) omits the space between your name and `<action>`, useful for possessives and contractions.
+
+    Both commands can be abbreviated with `:` (pose) and `;` (semipose). The `/noeval` switch prevents `<action>` from being evaluated.
+
+    If you have a `SPEECHMOD` attribute set, it is evaluated with `<action>` as `%0` and either `:` or `;` as `%1`. The result replaces `<action>` as long as it is non-empty.
+
+    **Examples**
+
+    ```mush
+    pose waves.
+    ```
+
+    ```text
+    Bob waves.
+    ```
+
+    ```mush
+    :laughs out loud.
+    ```
+
+    ```text
+    Bob laughs out loud.
+    ```
+
+    ```mush
+    ;'s laughing on the inside.
+    ```
+
+    ```text
+    Bob's laughing on the inside.
+    ```
+  </Accordion>
+
+  <Accordion title="whisper — send a private message to a nearby player">
+    **Syntax**
+
+    ```mush
+    whisper <player>=<message>
+    whisper/silent <player>=<message>
+    whisper/noisy <player>=<message>
+    whisper/noeval <player>=<message>
+    whisper/list <players>=<message>
+    ```
+
+    Sends a private message to the named player, who must be in the same room. If `<message>` begins with `:` or `;`, it is delivered as a pose or semipose.
+
+    - `/silent` — the whisper is never overheard by others in the room.
+    - `/noisy` — other players may be informed who you whispered to (but not the content); the chance of being overheard is set by the `whisper_loudness` config option.
+    - `/noeval` — `<message>` is not evaluated before delivery.
+    - `/list` — whisper to multiple players at once; `<players>` is a space-separated list, with names containing spaces enclosed in double-quotes.
+
+    When neither `/silent` nor `/noisy` is given, the default behaviour is controlled by the `noisy_whisper` config option.
+
+    **Examples**
+
+    ```mush
+    whisper Alice=Meet me at the north gate.
+    ```
+
+    ```mush
+    whisper/list Alice "John Smith"=Ready to go?
+    ```
+
+    ```mush
+    whisper/noisy Bob=:nods subtly.
+    ```
+  </Accordion>
+
+  <Accordion title="page — send a message to a player anywhere in the game">
+    **Syntax**
+
+    ```mush
+    page[/<switch>] [<player-list>=]<message>
+    page <message>
+    page =<message>
+    ```
+
+    Sends `<message>` to one or more players regardless of their location. If a player's name contains spaces, enclose it in double-quotes. After paging someone for the first time in a session, you can omit the player's name to re-page the last recipient.
+
+    You cannot page a player who is set `HAVEN` or who does not pass your `@lock/page`. In that case, the player's `PAGE_LOCK`FAILURE`, `PAGE_LOCK`OFAILURE`, and `PAGE_LOCK`AFAILURE` attributes are triggered if set.
+
+    If the first character of `<message>` is `:` or `;`, the page is sent in pose or semipose format.
+
+    Page checks the recipient's `PAGEFORMAT` attribute; if it exists, the displayed message is the result of evaluating `PAGEFORMAT`.
+
+    **Switches**
+
+    | Switch | Notes |
+    |---|---|
+    | `/noeval` | `<message>` is not evaluated |
+    | `/override` | Admin-only; bypasses pagelocks and HAVEN |
+    | `/port` | Admin-only; pages a single port descriptor directly, including pre-login connections |
+
+    **Examples**
+
+    ```mush
+    page airwolf=hi there!
+    ```
+
+    ```text
+    You paged Airwolf with 'hi there!'.
+    ```
+
+    ```mush
+    page see, I don't have to retype the name.
+    ```
+
+    ```text
+    You paged Airwolf with 'see, I don't have to retype the name.'.
+    ```
+
+    ```mush
+    page "John Lennon" Ringo=Paul's fine!
+    ```
+
+    <Tip>
+      Objects may page players, but not vice versa. If an object pages a `NOSPOOF` player, the object's database number appears in square brackets before the message.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="think — send a private message to yourself">
+    **Syntax**
+
+    ```mush
+    think <message>
+    ```
+
+    Sends `<message>` only to you. Pronoun substitution is performed. This is equivalent to `@pemit/silent me=<message>` and is useful in attribute code to give yourself feedback without broadcasting to others.
+
+    **Example**
+
+    ```mush
+    @adesc me=think %n just looked at you.
+    ```
+
+    When another player looks at you, you silently receive: `PlayerName just looked at you.`
+  </Accordion>
+
+  <Accordion title="cd, ch, cv — hidden connect variants (login screen only)">
+    **Syntax**
+
+    ```mush
+    cd <name> <password>
+    ch <name> <password>
+    cv <name> <password>
+    ```
+
+    These commands are available at the connect screen, not in-game. They control how a wizard or privileged player's connection is announced when they log in.
+
+    - `cd` — Wizards only. Connects with the session hidden (as per `@hide`) and sets the `DARK` flag. Mortals with `HEAR_CONNECT` will not see the connection announcement.
+    - `ch` — Available to Wizards, Royalty, and players with the `Hide` `@power`. Connects with the session hidden but does not set `DARK`.
+    - `cv` — Clears the `DARK` flag before broadcasting connection messages, making the login visible even if `DARK` was previously set.
+
+    None of these commands affect the hidden status of any other active connections when reconnecting.
+
+    <Warning>
+      These commands do not affect existing connections — only the new connection being established.
+    </Warning>
+  </Accordion>
+</AccordionGroup>

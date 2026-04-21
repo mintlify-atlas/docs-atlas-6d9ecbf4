@@ -1,0 +1,119 @@
+---
+title: "SharpMUSH Command Reference: Complete Overview"
+description: "An overview of every command available in SharpMUSH — basic interaction commands, @ programming commands, special syntax characters, and socket-only commands."
+---
+
+SharpMUSH commands fall into two broad groups: basic commands that handle everyday interaction (speaking, moving, examining objects), and `@` commands that make permanent changes to the game world such as building rooms, setting attributes, or managing players. Both groups share the same underlying evaluation pipeline, and several single-character prefixes let you write common commands more concisely.
+
+## Command categories
+
+<CardGroup cols={2}>
+  <Card title="Communication" icon="message-circle" href="/commands/communication">
+    `say`, `pose`, `whisper`, `page`, `think`, and related commands for speaking and sending messages to players.
+  </Card>
+  <Card title="Movement" icon="map-pin" href="/commands/movement">
+    `go`, `move`, `enter`, `leave`, `follow`, `unfollow`, and other commands for navigating the game world.
+  </Card>
+  <Card title="Objects" icon="box" href="/commands/objects">
+    `get`, `drop`, `give`, `use`, `with`, and other commands for interacting with in-game objects.
+  </Card>
+  <Card title="Information" icon="info" href="/commands/information">
+    `look`, `examine`, `score`, `brief`, `WHO`, `DOING`, `events`, and other commands for gathering information.
+  </Card>
+  <Card title="Socket commands" icon="plug" href="/commands/socket-commands">
+    Commands only available to connected players, such as `QUIT`, `LOGOUT`, `read`, `news`, `ahelp`, and `anews`.
+  </Card>
+  <Card title="@ Building" icon="hammer" href="/commands/at-building">
+    Commands for creating and modifying objects: `@create`, `@dig`, `@open`, `@link`, `@destroy`, `@set`, and more.
+  </Card>
+  <Card title="@ Attributes" icon="tag" href="/commands/at-attributes">
+    Commands for setting standard message and action attributes on objects: `@describe`, `@success`, `@failure`, `@drop`, and many more.
+  </Card>
+  <Card title="@ General" icon="terminal" href="/commands/at-general">
+    General utility and programming commands: `@emit`, `@pemit`, `@force`, `@trigger`, `@wait`, `@switch`, `@dolist`, and many more.
+  </Card>
+  <Card title="@ Wizard" icon="wand" href="/commands/at-wizard">
+    Commands restricted to wizards and privileged players: `@shutdown`, `@boot`, `@pcreate`, `@flag`, `@power`, `@wall`, and more.
+  </Card>
+  <Card title="Locks & permissions" icon="lock" href="/commands/locking">
+    How to restrict access to objects, exits, and commands using the lock system.
+  </Card>
+  <Card title="Flags" icon="flag" href="/commands/flags">
+    Object flags that control behavior — `DARK`, `WIZARD`, `INHERIT`, `PUPPET`, and many others.
+  </Card>
+  <Card title="Flag permissions" icon="shield" href="/commands/flag-permissions">
+    Who can set or clear each flag, and how flag permissions interact with wizard status and object ownership.
+  </Card>
+</CardGroup>
+
+## Basic commands
+
+The following commands are available to all players. Use `help <command>` in-game for details on any of them.
+
+<AccordionGroup>
+  <Accordion title="Interaction & communication">
+    `say`, `pose`, `whisper`, `page`, `think`, `teach`, `give`, `use`, `with`
+  </Accordion>
+  <Accordion title="Movement & navigation">
+    `go`, `move`, `enter`, `leave`, `follow`, `unfollow`
+  </Accordion>
+  <Accordion title="Object interaction">
+    `get`, `drop`, `read`
+  </Accordion>
+  <Accordion title="Information & status">
+    `look`, `examine`, `brief`, `score`, `WHO`, `DOING`, `events`, `index`
+  </Accordion>
+  <Accordion title="Socket commands (connected players only)">
+    `QUIT`, `LOGOUT`, `news`, `ahelp`, `anews`, `rules`
+  </Accordion>
+</AccordionGroup>
+
+## @ commands
+
+`@` commands typically make permanent changes to the game world. They require the appropriate permissions — some are available to all players, while others are restricted to wizards.
+
+<AccordionGroup>
+  <Accordion title="@ Building commands">
+    These commands create and modify objects in the game world.
+
+    `@atrchown` `@atrlock` `@chown` `@chzone` `@clone` `@cpattr` `@create` `@destroy` `@dig` `@elock` `@eunlock` `@firstexit` `@link` `@lock` `@moniker` `@mvattr` `@name` `@nuke` `@open` `@parent` `@recycle` `@set` `@undestroy` `@ulock` `@unlink` `@unlock` `@uunlock` `@wipe`
+  </Accordion>
+  <Accordion title="@ Attribute commands">
+    These commands set standard message and action attributes. Each comes in three versions: `@<cmd>`, `@o<cmd>`, and `@a<cmd>`.
+
+    `@describe` `@drop` `@efail` `@enter` `@failure` `@follow` `@give` `@idescribe` `@leave` `@lfail` `@move` `@payment` `@receive` `@success` `@tport` `@ufail` `@unfollow` `@use` `@zenter` `@zleave`
+
+    Additional attribute commands (not following the three-version pattern):
+
+    `@aahear` `@aclone` `@aconnect` `@adisconnect` `@amail` `@amhear` `@away` `@charges` `@conformat` `@cost` `@descformat` `@ealias` `@exitformat` `@filter` `@forwardlist` `@haven` `@idescformat` `@idle` `@infilter` `@inprefix` `@lalias` `@listen` `@nameformat` `@oxenter` `@oxleave` `@oxmove` `@oxtport` `@prefix` `@runout` `@sex` `@startup`
+  </Accordion>
+  <Accordion title="@ General commands">
+    General utility, output, and programming commands available to players with appropriate permissions.
+
+    `@@` `@alias` `@break` `@cemit` `@channel` `@chat` `@command` `@config` `@decompile` `@doing` `@dolist` `@drain` `@edit` `@emit` `@entrances` `@find` `@force` `@function` `@gedit` `@grep` `@halt` `@if` `@lemit` `@listmotd` `@mail` `@notify` `@nsemit` `@nslemit` `@nsoemit` `@nspemit` `@nsprompt` `@nsremit` `@nszemit` `@oemit` `@password` `@pemit` `@prompt` `@ps` `@remit` `@restart` `@scan` `@search` `@select` `@stats` `@sweep` `@switch` `@teleport` `@trigger` `@verb` `@version` `@wait` `@whereis` `@zemit`
+  </Accordion>
+  <Accordion title="@ Wizard commands">
+    Restricted to wizards and privileged players.
+
+    `@allhalt` `@allquota` `@boot` `@chownall` `@chzoneall` `@comment` `@dbck` `@disable` `@dump` `@enable` `@flag` `@hide` `@hook` `@http` `@kick` `@log` `@motd` `@newpassword` `@pcreate` `@poll` `@poor` `@power` `@purge` `@quota` `@readcache` `@rejectmotd` `@respond` `@shutdown` `@sitelock` `@sql` `@squota` `@suggest` `@uptime` `@wall` `@wizmotd` `@wizwall` `cd` `ch` `cv`
+  </Accordion>
+</AccordionGroup>
+
+## Special syntax characters
+
+Several single characters act as shorthand for common commands. See [Special syntax](/commands/special-syntax) for full details and examples.
+
+| Character | Expands to | Purpose |
+|-----------|-----------|---------|
+| `"` | `say` | Say a message out loud |
+| `:` | `pose` | Pose an action (with space after name) |
+| `;` | `semipose` / `pose/nospace` | Pose without space after name |
+| `\` | `@emit` | Emit a message to the room with no attribution |
+| `&` or `@_` | `ATTRIB_SET` | Set or clear an attribute on an object |
+| `@@` | null command | Comment or no-op — evaluates nothing |
+| `]` | no-eval prefix | Suppress evaluation of command arguments |
+| `}` | debug prefix | Show debug output for the command and any triggered `$`-commands |
+
+<Note>
+  The `]` and `}` prefixes can be placed before any command, including shorthand forms. For example, `]"[add(1,1)]` says the literal string `[add(1,1)]` rather than evaluating it.
+</Note>

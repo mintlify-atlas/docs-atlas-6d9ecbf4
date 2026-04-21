@@ -1,0 +1,38 @@
+---
+title: "Logging configuration in SharpMUSH"
+description: "Control what SharpMUSH records in its logs — enable full command logging or restrict logging to @force actions on wizard objects."
+---
+
+These options determine what activity SharpMUSH records to its server log. Enabling command logging creates a detailed audit trail but can produce large log files on busy servers, so choose the level that fits your operational needs.
+
+## Options
+
+<AccordionGroup>
+  <Accordion title="log_commands — log all commands">
+    **Type:** `<boolean>`
+
+    When `Yes`, every command entered by every connected player is written to the server log. This produces a full audit trail of player activity but significantly increases log volume.
+
+    ```mush
+    @config/set log_commands=No
+    ```
+
+    <Warning>
+    Enabling this option on a busy game can produce very large log files. Ensure you have log rotation configured before enabling it in production.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="log_forces — log @force on wizard objects">
+    **Type:** `<boolean>`
+
+    When `Yes`, any `@force` command applied to a wizard-level object is recorded in the server log. This provides an audit trail of privileged action chains without the full volume of command logging.
+
+    ```mush
+    @config/set log_forces=Yes
+    ```
+
+    <Tip>
+    Keeping `log_forces` enabled is recommended on most servers as a lightweight security audit without the overhead of full command logging.
+    </Tip>
+  </Accordion>
+</AccordionGroup>

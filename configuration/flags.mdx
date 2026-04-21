@@ -1,0 +1,68 @@
+---
+title: "Default flags configuration for new objects in SharpMUSH"
+description: "Define the flag sets automatically applied to newly created players, rooms, things, exits, and chat channels so you don't have to set them by hand."
+---
+
+These options specify which flags are automatically applied to each type of newly created object or channel. Configuring default flags saves administrators from having to set the same flags by hand every time a player creates an object.
+
+<Info>
+Flag values are space-separated lists of flag names, for example `SAFE INHERIT`. Only flags that can legally be set on that object type are accepted. An empty string means no default flags.
+</Info>
+
+## Options
+
+<AccordionGroup>
+  <Accordion title="player_flags — default flags for new players">
+    **Type:** `<string>`
+
+    A space-separated list of flags that are automatically set on every newly created player.
+
+    ```mush
+    @config/set player_flags=
+    ```
+  </Accordion>
+
+  <Accordion title="room_flags — default flags for new rooms">
+    **Type:** `<string>`
+
+    A space-separated list of flags that are automatically set on every newly created room.
+
+    ```mush
+    @config/set room_flags=
+    ```
+  </Accordion>
+
+  <Accordion title="thing_flags — default flags for new things">
+    **Type:** `<string>`
+
+    A space-separated list of flags that are automatically set on every newly created thing.
+
+    ```mush
+    @config/set thing_flags=
+    ```
+  </Accordion>
+
+  <Accordion title="exit_flags — default flags for new exits">
+    **Type:** `<string>`
+
+    A space-separated list of flags that are automatically set on every newly created exit.
+
+    ```mush
+    @config/set exit_flags=
+    ```
+  </Accordion>
+
+  <Accordion title="channel_flags — default flags for new channels">
+    **Type:** `<string>`
+
+    A space-separated list of flags that are automatically set on every newly created chat channel.
+
+    ```mush
+    @config/set channel_flags=
+    ```
+  </Accordion>
+</AccordionGroup>
+
+<Tip>
+To see the full list of valid flag names and their effects, use `@flag/list` in-game or see the flags reference in the commands documentation.
+</Tip>

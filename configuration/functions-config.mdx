@@ -1,0 +1,38 @@
+---
+title: "Softcode function behaviour configuration in SharpMUSH"
+description: "Control whether objects can evaluate attributes on higher-privileged objects, and whether database-altering function side effects are permitted in softcode."
+---
+
+These options govern the privilege and safety model for SharpMUSH's softcode function evaluation. They let you tighten security around privilege escalation and restrict which functions are allowed to make changes to the database.
+
+## Options
+
+<AccordionGroup>
+  <Accordion title="safer_ufun — prevent privilege escalation via u()">
+    **Type:** `<boolean>`
+
+    When `Yes`, an object is prevented from evaluating attributes on objects that have more privileges than itself. This closes a potential privilege-escalation path where a mortal object calls `u()` or similar functions on a wizard-owned object to gain elevated permissions.
+
+    ```mush
+    @config/set safer_ufun=Yes
+    ```
+
+    <Tip>
+    Keeping `safer_ufun` enabled is recommended on most games unless you have explicit softcode that relies on cross-privilege attribute evaluation.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="function_side_effects — allow database-altering functions">
+    **Type:** `<boolean>`
+
+    When `Yes`, softcode functions that modify the database — such as `create()`, `set()`, `link()`, and similar side-effect functions — are permitted. When `No`, these functions are disabled and return an error when called.
+
+    ```mush
+    @config/set function_side_effects=No
+    ```
+
+    <Warning>
+    Enabling function side effects gives softcode the ability to create objects, set attributes, and otherwise alter the database from within a function call. Only enable this if you understand the security implications and trust your softcode authors.
+    </Warning>
+  </Accordion>
+</AccordionGroup>

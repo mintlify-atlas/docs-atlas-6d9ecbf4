@@ -1,0 +1,205 @@
+---
+title: "Connection Functions: Inspect Active Sessions"
+description: "Functions that return information about connected players and open sessions in SharpMUSH — covering idle time, host, port, SSL, screen size, and who-lists."
+---
+
+Connection functions return information about the connections currently open on the game. You can use them to check how long a player has been connected or idle, retrieve their hostname or IP address, inspect session traffic, and enumerate all connected players. Most functions accept either a player name/dbref or a descriptor number, which is useful when a player has multiple simultaneous connections.
+
+<AccordionGroup>
+  <Accordion title="conn() — connection duration in seconds">
+    **Syntax**
+
+    ```mush
+    conn(<player|descriptor>)
+    ```
+
+    Returns the number of seconds a player has been connected. `<player>` should be the full name of a player or a dbref. You can also supply a `<descriptor>` to query a specific connection when a player is connected more than once. Wizards can specify the descriptor of a connection still at the login screen.
+
+    Returns `-1` for invalid `<player|descriptor>` values, offline players, and dark players when the caller is not able to see them.
+  </Accordion>
+
+  <Accordion title="idle() / idlesecs() — idle time in seconds">
+    **Syntax**
+
+    ```mush
+    idle(<player|descriptor>)
+    ```
+
+    Returns the number of seconds a player has been idle, as shown in WHO. `<player>` must be the full name of a player or a dbref. You can also specify a `<descriptor>`, which is useful when a player has multiple connections or for connections still at the login screen.
+
+    Returns `-1` for players who are not connected. Dark wizards also return `-1` when queried by a non-privileged caller.
+
+    `idlesecs()` is an alias for `idle()`.
+  </Accordion>
+
+  <Accordion title="cmds() — command count for this session">
+    **Syntax**
+
+    ```mush
+    cmds(<player|descriptor>)
+    ```
+
+    Returns the number of commands issued by a player during this connection, as shown in WHO. You must be a Wizard, Royalty, or See_All to use this function on anyone but yourself.
+  </Accordion>
+
+  <Accordion title="doing() — player's @doing string">
+    **Syntax**
+
+    ```mush
+    doing(<player|descriptor>)
+    ```
+
+    Returns the player's `@doing` string. If no matching player or descriptor is found, or if the descriptor is not yet connected to a player, an empty string is returned.
+  </Accordion>
+
+  <Accordion title="host() / hostname() — connection hostname">
+    **Syntax**
+
+    ```mush
+    host(<player|descriptor>)
+    ```
+
+    Returns the hostname the player is connected from, as shown on the wizard WHO. Using a descriptor argument is more reliable than `get(<player>/lastsite)` when a player has multiple connections from different locations.
+
+    The caller may use this function on themselves. Using it on any other player requires Wizard, Royalty, or SEE_ALL privileges.
+
+    `hostname()` is an alias for `host()`.
+  </Accordion>
+
+  <Accordion title="ipaddr() — connection IP address">
+    **Syntax**
+
+    ```mush
+    ipaddr(<player|descriptor>)
+    ```
+
+    Returns the IP address of the connected player or descriptor. Using a descriptor argument is more reliable than `get(<player>/lastip)` when a player has multiple connections from different locations.
+
+    The caller may use this function on themselves. Using it on any other player requires Wizard, Royalty, or SEE_ALL privileges.
+  </Accordion>
+
+  <Accordion title="lwho() / lwhoid() — list connected players">
+    **Syntax**
+
+    ```mush
+    lwho([<viewer>[, <status>]])
+    lwhoid([<viewer>[, <status>]])
+    ```
+
+    `lwho()` returns a list of dbrefs for all currently connected players. Mortals do not see hidden wizards or royalty in the list.
+
+    If a `<viewer>` is given and the caller is See_All, `lwho()` returns results from `<viewer>`'s perspective.
+
+    `<status>` controls which connections are included:
+
+    | Value | Description |
+    |-------|-------------|
+    | `online` | Connected players only (default) |
+    | `offline` | Unconnected ports only (See_All required) |
+    | `all` | Both connected and unconnected |
+
+    The `<status>` argument is primarily useful alongside `lports()` to keep dbrefs and port numbers aligned.
+
+    `lwhoid()` returns a list of objids instead of dbrefs.
+  </Accordion>
+
+  <Accordion title="nwho() / nmwho() — count connected players">
+    **Syntax**
+
+    ```mush
+    nwho([<viewer>])
+    nmwho()
+    ```
+
+    `nwho()` returns a count of all currently connected players. Mortals do not see hidden players in the count. See_All players can specify a `<viewer>` to count players visible to that object.
+
+    `nmwho()` returns a count of all connected, non-hidden players — exactly the same as `nwho()` used by a mortal. It is suitable for use on privileged global objects that always need an unprivileged count.
+
+    Both functions are equivalent to `words(lwho())` and `words(mwho())` respectively, but more efficient and not subject to buffer constraints.
+  </Accordion>
+
+  <Accordion title="mwho() / mwhoid() — non-hidden connected player list">
+    **Syntax**
+
+    ```mush
+    mwho()
+    mwhoid()
+    ```
+
+    `mwho()` returns a list of dbrefs for all connected, non-hidden players — the same result as `lwho()` used by a mortal. It is suitable for use on privileged global objects that need an unprivileged who-list. In some cases, `lwho(<viewer>)` may be preferable, as it includes hidden players for viewers who can see them.
+
+    `mwhoid()` returns a list of objids instead.
+  </Accordion>
+
+  <Accordion title="ports() / lports() — port descriptors">
+    **Syntax**
+
+    ```mush
+    lports([<viewer>[, <status>]])
+    ports(<player name>)
+    ```
+
+    These functions return the list of descriptors ("ports") for connected players.
+
+    `lports()` returns all ports in the same order that `lwho()` returns dbrefs. Mortals cannot use `lports()` — it requires See_All. If a `<viewer>` is given, only ports of connections visible to `<viewer>` are returned.
+
+    `ports()` returns the ports a specific player is connected to, from most recent to least recent. Mortals can use it on themselves; See_All is required to use it on others.
+
+    The `<status>` argument for `lports()` controls whether unconnected ports (those still at the login screen) are included:
+
+    | Value | Description |
+    |-------|-------------|
+    | `online` | Connected ports only (default) |
+    | `offline` | Unconnected ports only |
+    | `all` | Both connected and unconnected |
+
+    Port numbers appear in the wizard WHO and can be used with `@boot/port`, `page/port`, and the connection functions to target specific connections when a player has multiple sessions open.
+  </Accordion>
+
+  <Accordion title="recv() — characters received this session">
+    **Syntax**
+
+    ```mush
+    recv(<player|descriptor>)
+    ```
+
+    Returns the number of characters received by a player during this connection, as shown by SESSION. You must be a Wizard, Royalty, or See_All to use this function on anyone but yourself.
+  </Accordion>
+
+  <Accordion title="sent() — characters sent this session">
+    **Syntax**
+
+    ```mush
+    sent(<player|descriptor>)
+    ```
+
+    Returns the number of characters sent by a player during this connection, as shown by SESSION. You must be a Wizard, Royalty, or See_All to use this function on anyone but yourself.
+  </Accordion>
+
+  <Accordion title="ssl() — check SSL connection status">
+    **Syntax**
+
+    ```mush
+    ssl(<player|descriptor>)
+    ```
+
+    Returns `1` if the player is using an SSL connection, and `0` otherwise. If SSL connections are disabled on the server, this function always returns `0`. You must be See_All to use this function on another player.
+  </Accordion>
+
+  <Accordion title="width() / height() — terminal screen dimensions">
+    **Syntax**
+
+    ```mush
+    width(<player|descriptor>[, <default>])
+    height(<player|descriptor>[, <default>])
+    ```
+
+    Returns the screen width and height for a connected player. If the player's client supports it, dimensions are reported to the MUSH on connection and when the client is resized.
+
+    Default values are `78` for width and `24` for height. These can be overridden by providing a `<default>` argument. Players can also set their own values using the special `SCREENWIDTH` and `SCREENHEIGHT` commands, each of which takes a number as its sole argument.
+
+    When used on a non-visible player, both functions return their default values.
+
+    These functions allow softcode that does display formatting to adapt to any given screen size.
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,195 @@
+---
+title: "SQL Database Functions in SharpMUSH"
+description: "Reference for SharpMUSH SQL functions and commands: query a connected database, escape user input safely, and map result rows through softcode attributes."
+---
+
+SharpMUSH can connect to an external SQL database server. When SQL support is enabled, the functions and commands on this page let you run queries, iterate over results, and safely incorporate user-supplied values. All SQL functionality requires the `WIZARD` flag or the `Sql_Ok` power.
+
+<Warning>
+  Always escape user-supplied data with `sqlescape()` before interpolating it into a query string, or use prepared statement parameters instead. Failing to do so exposes your database to SQL injection attacks.
+</Warning>
+
+## Functions
+
+<AccordionGroup>
+  <Accordion title="sql()">
+    **Syntax**
+    ```mush
+    sql(<query>[, <row separator>[, <field separator>[, <register>[, <param1>[, <param2>[, ...]]]]]])
+    ```
+
+    **Description**
+
+    Executes `<query>` against the connected SQL database and returns the results. `<query>` is evaluated before being sent, so use `lit()` to protect commas or store the query in an attribute and retrieve it with `u()`.
+
+    - **Row separator** — character placed between result rows (default: space).
+    - **Field separator** — character placed between columns in each row (default: space).
+    - **Register** — if specified and the query modifies the database (INSERT, UPDATE, etc.), the number of affected rows is stored in this q-register as a side effect.
+
+    A query that returns no rows (or a non-SELECT statement with no matches) returns an empty string.
+
+    **Prepared statements:** Providing a 5th argument or beyond activates prepared statement mode. Arguments 5+ replace `?` placeholders in the query in order. This is the recommended approach for incorporating variable data safely.
+
+    **Examples**
+    ```mush
+    think sql(lit(SELECT name FROM users WHERE id = ?), %r, %b, , 123)
+    ```
+    ```mush
+    &SEL_GETID obj=SELECT id FROM mytable WHERE name = '[sqlescape(%0)]'
+    &DOIT obj=$do *: think setq(0, sql(u(SEL_GETID,%0), ~, |))
+    ```
+    ```mush
+    &update me=UPDATE `foo` SET `time` = '[sqlescape(%0)]' WHERE `loc` = '[sqlescape(%1)]'
+    &foo me=$foo *: think sql(u(update,%0,%L),,0)%q0 rows updated.
+    ```
+    ```text
+    foo bar
+    5 rows updated.
+    ```
+  </Accordion>
+
+  <Accordion title="sqlescape()">
+    **Syntax**
+    ```mush
+    sqlescape(<string>)
+    ```
+
+    **Description**
+
+    Asks the SQL server to escape `<string>` according to its own escaping rules, making it safe to embed inside a quoted SQL string literal. Always wrap the result in single quotes in your query.
+
+    The exact output depends on the database backend:
+
+    ```mush
+    think sqlescape(You don't say)
+    ```
+    ```text
+    You don\'t say
+    ```
+
+    or (for some backends):
+
+    ```text
+    You don''t say
+    ```
+
+    Use prepared statements (`sql()` with 5+ arguments, or `@sql/prepare`) when possible — they bypass the need for manual escaping entirely.
+  </Accordion>
+
+  <Accordion title="mapsql()">
+    **Syntax**
+    ```mush
+    mapsql([<object>/]<attribute>, <query>[, <osep>[, <dofieldnames>[, <param1>[, <param2>[, ...]]]]])
+    ```
+
+    **Description**
+
+    Executes `<query>` and calls `<attribute>` once per result row. Return values are joined with `<osep>` (default: space).
+
+    Inside the called attribute:
+
+    | Register | Value |
+    |---|---|
+    | `%0` | Row number, starting at `1` |
+    | `%1`–`%9` | Columns 1–9 of the current row |
+    | `v(10)`–`v(29)` | Columns 10–29 |
+    | `r(<name>, args)` | Column value accessed by field name |
+
+    If `<dofieldnames>` is true, the attribute is called once with `%0` set to `0` and `%1`–`v(29)` set to the column names before the data rows are processed.
+
+    **Prepared statements:** Same as `sql()` — a 5th argument or beyond activates prepared statement mode.
+
+    **Examples**
+    ```mush
+    &DisplayRow me=User %1 has email %2
+    think mapsql(me/DisplayRow, lit(SELECT name\, email FROM users WHERE status = ?), %r, 0, active)
+    ```
+
+    Using field names and column alignment:
+    ```mush
+    &each_row me=align(<15 <15 <5 <5 <10 <14, %1, %2, %3, %4, %5, %6)
+    &tabledesc me=mapsql(each_row, describe `[sqlescape(%0)]`, %r, 1)
+    think u(tabledesc, quotes)
+    ```
+    ```text
+    Field           Type            Null  Key   Default    Extra
+    quoteid         int(11)               PRI              auto_increment
+    quote           text
+    ```
+
+    Counting with named arguments:
+    ```mush
+    &each_bb me=(%0) - [r(name, args)] ([r(total, args)])
+    &query me=SELECT `name`, count(*) AS `total` FROM `bbs` GROUP BY `name` ORDER BY `name`
+    think mapsql(each_bb, v(query), %r)
+    ```
+    ```text
+    (1) - Announcements (5)
+    (2) - Advertisements (20)
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Commands
+
+<AccordionGroup>
+  <Accordion title="@sql">
+    **Syntax**
+    ```mush
+    @sql[/prepare] <query>[, <param1>[, <param2>[, ...]]]
+    ```
+
+    **Description**
+
+    Executes an SQL query from the command line. Useful for INSERT-type statements and quick checks. The `sql()` function is generally more useful for softcode because it returns delimited results.
+
+    The `/prepare` switch activates prepared statement mode: additional comma-separated arguments replace `?` placeholders in the query. When the query itself contains commas, store it in an attribute and use `v()` to avoid ambiguity.
+
+    **Examples**
+    ```mush
+    @sql SHOW TABLES
+    ```
+    ```mush
+    &QUERY me=INSERT INTO users (name, email) VALUES (?, ?)
+    @sql/prepare v(QUERY),John Doe,john@example.com
+    ```
+    ```mush
+    &QUERY me=UPDATE users SET status = ? WHERE id = ?
+    @sql/prepare v(QUERY),active,123
+    ```
+  </Accordion>
+
+  <Accordion title="@mapsql">
+    **Syntax**
+    ```mush
+    @mapsql[/notify][/colnames][/spoof][/prepare] <obj>/<attr>=<query>[, <param1>[, <param2>[, ...]]]
+    ```
+
+    **Description**
+
+    Executes an SQL query and queues `<obj>/<attr>` for each result row, with columns available as `%1`–`%9`, `v(10)`–`v(29)`, and `r(<name>, arg)`. Row numbers start at `1`.
+
+    **Switches:**
+
+    | Switch | Effect |
+    |---|---|
+    | `/notify` | Queues `@notify me` on the executor after all rows are processed |
+    | `/colnames` | First call has `%0 = 0` with column names in `%1`–`v(29)` |
+    | `/spoof` | Preserves the current enactor (`%#`) in the triggered attribute |
+    | `/prepare` | Activates prepared statement mode; extra args replace `?` placeholders |
+
+    **Examples**
+    ```mush
+    &desctable me=think align(30 20 4 10 10, %0, %1, %2, %3, %4)
+    @mapsql me/desctable=DESCRIBE table_name
+    ```
+    ```mush
+    &showresult me=@pemit %#=%0. [r(name, arg)] ([r(age, arg)])
+    @mapsql me/showresult=SELECT `name`, `age` FROM `people`
+    ```
+    ```mush
+    &QUERY me=SELECT `name`, `age` FROM `people` WHERE status = ?
+    @mapsql/prepare me/showresult=v(QUERY),active
+    ```
+  </Accordion>
+</AccordionGroup>

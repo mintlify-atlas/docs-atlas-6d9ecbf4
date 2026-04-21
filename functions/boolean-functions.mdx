@@ -1,0 +1,193 @@
+---
+title: "Boolean Functions Reference for SharpMUSH"
+description: "Complete reference for SharpMUSH boolean functions covering logical operators, short-circuit evaluation, conditionals, switch/case branching, and truth testing."
+---
+
+Boolean functions all return `0` or `1`. SharpMUSH can be configured to use traditional booleans — where non-zero numbers, non-negative dbrefs, and non-empty strings are all true — or TinyMUSH 2.2 booleans, where only non-zero numbers are true. Check `@config tiny_booleans` on your MUSH to see which mode is active.
+
+## Logical Operators
+
+<AccordionGroup>
+  <Accordion title="and() / cand()">
+    **Syntax**
+    ```mush
+    and(<boolean1>, <boolean2>[, ... , <booleanN>])
+    cand(<boolean1>, <boolean2>[, ... , <booleanN>])
+    ```
+
+    **Description**
+
+    Both functions return `1` if all arguments are true, and `0` otherwise. `and()` always evaluates all arguments (including any side effects). `cand()` stops evaluation after the first false argument (short-circuit evaluation).
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<boolean1>` ... `<booleanN>` | Boolean values to test |
+  </Accordion>
+
+  <Accordion title="or() / cor()">
+    **Syntax**
+    ```mush
+    or(<boolean1>, <boolean2>[, ... , <booleanN>])
+    cor(<boolean1>, <boolean2>[, ... , <booleanN>])
+    ```
+
+    **Description**
+
+    Both functions return `1` if any argument is true, and `0` if all are false. `or()` always evaluates all arguments. `cor()` stops evaluating as soon as one argument is true (short-circuit evaluation).
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<boolean1>` ... `<booleanN>` | Boolean values to test |
+  </Accordion>
+
+  <Accordion title="not()">
+    **Syntax**
+    ```mush
+    not(<boolean>)
+    ```
+
+    **Description**
+
+    Returns `1` if `<boolean>` is false, and `0` if it is true. The definition of truth and falsehood depends on configuration settings.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<boolean>` | The value to negate |
+  </Accordion>
+
+  <Accordion title="xor()">
+    **Syntax**
+    ```mush
+    xor(<boolean1>, <boolean2>[, ... , <booleanN>])
+    ```
+
+    **Description**
+
+    Returns `1` if exactly one of the inputs is true; returns `0` otherwise.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<boolean1>` ... `<booleanN>` | Boolean values to test |
+  </Accordion>
+
+  <Accordion title="nand() / ncand()">
+    **Syntax**
+    ```mush
+    nand(<boolean1>[, ... , <booleanN>])
+    ncand(<boolean1>[, ... , <booleanN>])
+    ```
+
+    **Description**
+
+    Return `1` if at least one argument is false, and `0` if all are true. Equivalent to `not(and())` and `not(cand())`, but more efficient. `nand()` always evaluates all arguments; `ncand()` stops after the first false value.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<boolean1>` ... `<booleanN>` | Boolean values to test |
+  </Accordion>
+
+  <Accordion title="nor() / ncor()">
+    **Syntax**
+    ```mush
+    nor(<boolean1>[, ... , <booleanN>])
+    ncor(<boolean1>[, ... , <booleanN>])
+    ```
+
+    **Description**
+
+    Return `1` if all arguments are false, and `0` if any are true. Equivalent to `not(or())` and `not(cor())`, but more efficient. `nor()` always evaluates all arguments; `ncor()` stops after the first true value.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<boolean1>` ... `<booleanN>` | Boolean values to test |
+  </Accordion>
+
+  <Accordion title="t()">
+    **Syntax**
+    ```mush
+    t(<expression>)
+    ```
+
+    **Description**
+
+    Returns `1` if `<expression>` is a true boolean value, and `0` otherwise. The definition of true and false varies depending on the `tiny_booleans` `@config` option.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<expression>` | The value to test for truthiness |
+  </Accordion>
+</AccordionGroup>
+
+## Conditionals
+
+<AccordionGroup>
+  <Accordion title="if() / ifelse()">
+    **Syntax**
+    ```mush
+    if(<condition>, <true expression>[, <false expression>])
+    ifelse(<condition>, <true expression>, <false expression>)
+    ```
+
+    **Description**
+
+    Evaluates `<condition>` and returns `<true expression>` if it is true, or `<false expression>` if it is false. Only the returned expression is evaluated (the other branch is not).
+
+    `if()` allows the false expression to be omitted (returning an empty string when false). `ifelse()` requires both branches.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<condition>` | Boolean condition to test |
+    | `<true expression>` | Returned and evaluated when condition is true |
+    | `<false expression>` | Returned and evaluated when condition is false (optional for `if()`) |
+  </Accordion>
+</AccordionGroup>
+
+## Switch and Case
+
+<AccordionGroup>
+  <Accordion title="switch() / switchall() / case() / caseall()">
+    **Syntax**
+    ```mush
+    switch(<str>, <expr1>, <list1>[, ... , <exprN>, <listN>][, <default>])
+    switchall(<str>, <expr1>, <list1>[, ... , <exprN>, <listN>][, <default>])
+    case(<str>, <expr1>, <list1>[, ... , <exprN>, <listN>][, <default>])
+    caseall(<str>, <expr1>, <list1>[, ... , <exprN>, <listN>][, <default>])
+    ```
+
+    **Description**
+
+    These functions match `<str>` against a series of `<expr>`essions and return the corresponding `<list>` for the first (or all) matching expressions. If nothing matches, `<default>` is returned.
+
+    - `switch()` — matches using wildcards and lt/gt expressions; returns the `<list>` for the **first** match
+    - `switchall()` — same matching as `switch()`; returns the `<list>` for **all** matches
+    - `case()` — uses case-sensitive exact matching (like `member()` or `comp()`); returns the `<list>` for the **first** match
+    - `caseall()` — same matching as `case()`; returns the `<list>` for **all** matches
+
+    For `switch()` and `switchall()`, if `#$` appears in a `<list>`, it is replaced with the evaluated value of `<str>` before the list is evaluated. This is not done for `case()` and `caseall()`. This substitution occurs before evaluation, making it unsafe with user input or in nested `switch()`es. Using `%$<n>` substitution or the `stext()` function is strongly recommended instead.
+
+    **Parameters**
+
+    | Parameter | Description |
+    |---|---|
+    | `<str>` | The value to match against |
+    | `<expr>` | Pattern or exact string to match |
+    | `<list>` | Expression returned when the corresponding `<expr>` matches |
+    | `<default>` | Returned when no `<expr>` matches (optional) |
+  </Accordion>
+</AccordionGroup>

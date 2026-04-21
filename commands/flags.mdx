@@ -1,0 +1,182 @@
+---
+title: 'Flags, attribute flags, and object destruction'
+description: 'Understand how flags work in SharpMUSH, how to set and clear them with @set, define custom flags with @flag, and use attribute flags and the SAFE flag.'
+---
+
+Flags are single-bit markers attached to objects that change how SharpMUSH treats them. A flag can restrict who can see an object, control how the MUSH handles destruction, determine whether a player has elevated privileges, and much more. Every object carries a set of flags, and you can inspect them with `examine` or `@flag`.
+
+## Setting and clearing flags with @set
+
+`@set` is the primary command for managing flags, attributes, and attribute flags on objects.
+
+**Syntax**
+
+```mush
+@set <object>=[!]<flag> [[!]<flag> ...]
+@set <object>=<attribute>:<value>
+@set <object>/<attribute>=[!]<attrflag>
+```
+
+The first form sets or clears one or more flags on `<object>`. Prefix a flag name with `!` to clear it. You can specify flags by their full name (recommended) or by their single-letter abbreviation. Flags are applied in the order given.
+
+```mush
+@set me=VISUAL
+@set box=!SAFE DARK
+@set me=WIZARD
+```
+
+The second form sets an arbitrary attribute on an object:
+
+```mush
+@set crate=description:A battered wooden crate.
+```
+
+<Note>
+The `&<attribute>` shorthand does the same thing but does **not** evaluate the value before setting it. Use `&attr` when setting softcode directly from your client, since you usually do not want the value pre-evaluated.
+</Note>
+
+The third form sets or clears an attribute flag on a specific attribute:
+
+```mush
+@set box/desc=visual
+@set me/myattr=!inherit
+```
+
+## Setting attributes with & and @_
+
+```mush
+&<attr> <object>[=<value>]
+@_<attr> <object>[=<value>]
+```
+
+The `&` and `@_` forms set or clear an attribute directly without evaluating the value. They are equivalent to each other and are the preferred way to store softcode in attributes when working from a client.
+
+<Info>
+`ATTRIB_SET` is the internal command that powers `&` and `@_` attribute setting. It cannot be called directly, but it can be restricted or hooked with `@hook` to change the behavior of attribute setting globally.
+</Info>
+
+## The @flag command
+
+`@flag` lets you inspect the flag table and — if you are God — define, modify, and remove custom flags.
+
+**Syntax**
+
+```mush
+@flag <flag name>
+@flag/list [<flag name pattern>]
+@flag/add <flag name>=[<letter>], [<type(s)>], [<setperms>], [<unsetperms>]
+@flag/delete <flag name>
+@flag/alias <flag name>=<alias>
+@flag/letter <flag name>[=<letter>]
+@flag/restrict <flag name>=[<setperms>], [<unsetperms>]
+@flag/type <flag name>=<type(s)>
+@flag/enable <flag name>
+@flag/disable <flag name>
+@flag/decompile [<pattern>]
+```
+
+<AccordionGroup>
+  <Accordion title="Viewing flags">
+    With no switch, `@flag <flag name>` displays information about a single flag, including its aliases and permissions.
+
+    `@flag/list` lists all enabled flags. Pass a wildcard pattern to filter results:
+
+    ```mush
+    @flag/list DARK*
+    ```
+  </Accordion>
+
+  <Accordion title="Adding a custom flag with @flag/add">
+    Only God (#1) can add flags. The arguments after the flag name are all optional:
+
+    | Argument | Description |
+    |----------|-------------|
+    | `<letter>` | Single-letter abbreviation. Must not conflict with existing flags for the same object type. Defaults to none. |
+    | `<type(s)>` | Space-separated list: `any`, `room`, `thing`, `player`, or `exit`. Defaults to `any`. |
+    | `<setperms>` | Who can set and see the flag. See [flag permissions](/commands/flag-permissions). Defaults to `any`. |
+    | `<unsetperms>` | Who can clear the flag. Defaults to the value of `<setperms>`. |
+
+    ```mush
+    @flag/add VETERAN=V, player, trusted, trusted
+    ```
+
+    Flags added with `@flag/add` are saved with the database dump and do not need to be re-added at startup.
+
+    <Warning>
+    `@flag/delete` removes the flag from every object in the database permanently. Use it with extreme care and only with the exact flag name or alias.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="Modifying existing flags">
+    These switches are all restricted to God:
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/alias <flag>=<alias>` | Adds an alias. Use `!<alias>` to remove one. |
+    | `/letter <flag>[=<letter>]` | Changes or removes the single-letter abbreviation. |
+    | `/restrict <flag>=[<setperms>], [<unsetperms>]` | Changes who can set or clear the flag. |
+    | `/type <flag>=<type(s)>` | Changes which object types can carry the flag. |
+    | `/enable <flag>` | Re-enables a disabled flag. |
+    | `/disable <flag>` | Disables a flag, making it invisible and unusable. |
+
+    ```mush
+    @flag/restrict VETERAN=royalty, any
+    @flag/alias VETERAN=VET
+    ```
+  </Accordion>
+
+  <Accordion title="Decompiling the flag table">
+    `@flag/decompile` prints `@flag/add` commands sufficient to recreate the entire flag table on another MUSH. Pass a wildcard pattern to limit the output:
+
+    ```mush
+    @flag/decompile VET*
+    ```
+
+    ```text
+    @flag/add VETERAN=V, player, royalty, any
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Object destruction and the SAFE flag
+
+```mush
+@destroy[/override] <object>
+@recycle[/override] <object>
+@nuke <object>
+```
+
+`@destroy` marks an object for destruction. The MUSH checks for objects marked `GOING` roughly every ten minutes (controlled by `@config purge_interval`). On the first check, the object receives the `GOING_TWICE` flag. On the next check, it is destroyed completely.
+
+<Info>
+You can rescue an object during the `GOING_TWICE` window with `@undestroy`, or accelerate its destruction by running `@destroy` on it a second time.
+</Info>
+
+**What happens when an object is destroyed:**
+
+- Queued commands, `@wait`s, and semaphores are drained.
+- The owner's quota and the initial creation cost are refunded.
+- The `OBJECT_DESTROY` event is queued.
+- For rooms: all exits inside the room are also marked for destruction.
+- For players: if `destroy_possessions` is set in `@config`, everything the player owns is also destroyed. Ownership of surviving objects transfers to the Probate player (`@config probate_judge`).
+
+**The SAFE flag**
+
+Setting `SAFE` on an object protects it from accidental destruction. `@destroy` will refuse to destroy a SAFE object unless you use `@destroy/override` or its alias `@nuke`.
+
+```mush
+@set valuables=SAFE
+@nuke valuables
+```
+
+<Warning>
+If the `really_safe` option is enabled in `@config`, even `@nuke` cannot destroy a SAFE object. You must clear the SAFE flag first before the object can be destroyed.
+</Warning>
+
+**Destroying DESTROY_OK objects**
+
+If an object has the `DESTROY_OK` flag set, other players may destroy it provided they pass its `@lock/destroy` key. You do not need to own a `DESTROY_OK` object to `@destroy` it.
+
+**Player destruction**
+
+Players can only be destroyed when they are not connected, and only by a Wizard. The `@config` options `destroy_possessions` and `really_safe` govern what happens to their belongings.

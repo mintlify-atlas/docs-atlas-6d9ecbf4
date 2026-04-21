@@ -1,0 +1,210 @@
+---
+title: "Database and save configuration in SharpMUSH"
+description: "Set starting rooms, master room, ancestor objects, zone control, database save intervals, and notification messages for saves and periodic checks."
+---
+
+These options govern the structure of the SharpMUSH object database — where new players land, how global parent objects are resolved, and how zone control works — as well as how and when the database is saved to disk and what notifications players receive during the process.
+
+## Database structure options
+
+<AccordionGroup>
+  <Accordion title="player_start — starting room for new players">
+    **Type:** `<dbref>`
+
+    The room that newly created players are placed in when they first connect.
+
+    ```mush
+    @config/set player_start=#0
+    ```
+  </Accordion>
+
+  <Accordion title="master_room — global command room">
+    **Type:** `<dbref>`
+
+    The location of the master room. Objects in the master room have their `$`-commands checked globally, making them available to all players.
+
+    ```mush
+    @config/set master_room=#2
+    ```
+  </Accordion>
+
+  <Accordion title="ancestor_room — global parent for all rooms">
+    **Type:** `<dbref>`
+
+    When set to a valid object, this dbref is treated as a global parent for every room in the database, as though every room had it set as its `@parent`. Set to `-1` or a non-existent object to disable.
+
+    ```mush
+    @config/set ancestor_room=#10
+    ```
+  </Accordion>
+
+  <Accordion title="ancestor_exit — global parent for all exits">
+    **Type:** `<dbref>`
+
+    As `ancestor_room`, but applies to exits. Set to `-1` or a non-existent object to disable.
+
+    ```mush
+    @config/set ancestor_exit=#11
+    ```
+  </Accordion>
+
+  <Accordion title="ancestor_thing — global parent for all things">
+    **Type:** `<dbref>`
+
+    As `ancestor_room`, but applies to things. Set to `-1` or a non-existent object to disable.
+
+    ```mush
+    @config/set ancestor_thing=#12
+    ```
+  </Accordion>
+
+  <Accordion title="ancestor_player — global parent for all players">
+    **Type:** `<dbref>`
+
+    As `ancestor_room`, but applies to players. Set to `-1` or a non-existent object to disable.
+
+    ```mush
+    @config/set ancestor_player=#13
+    ```
+  </Accordion>
+
+  <Accordion title="base_room — anchor room for connectivity checks">
+    **Type:** `<dbref>`
+
+    The starting room used to determine whether other rooms are disconnected from the main world. Rooms not reachable from `base_room` may be flagged as FLOATING.
+
+    ```mush
+    @config/set base_room=#0
+    ```
+  </Accordion>
+
+  <Accordion title="default_home — fallback room for homeless objects">
+    **Type:** `<dbref>`
+
+    The room that objects are sent to when their designated home no longer exists or is otherwise unavailable.
+
+    ```mush
+    @config/set default_home=#0
+    ```
+  </Accordion>
+
+  <Accordion title="exits_connect_rooms — exits prevent FLOATING flag">
+    **Type:** `<boolean>`
+
+    When enabled, a room that has at least one exit is not considered disconnected for FLOATING checks, even if no path leads back to `base_room`.
+
+    ```mush
+    @config/set exits_connect_rooms=No
+    ```
+  </Accordion>
+
+  <Accordion title="zone_control_zmp_only — limit zone control checks to ZMPs">
+    **Type:** `<boolean>`
+
+    When `Yes`, zone control is only checked against Zone Master Players (ZMPs). When `No`, Zone Master Objects (ZMOs) and Zone Master Rooms (ZMRs) are also consulted.
+
+    ```mush
+    @config/set zone_control_zmp_only=No
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Database save and maintenance options
+
+These options control how often the database is saved to disk and what messages are broadcast to players during and around saves. They also govern the intervals for automatic maintenance commands.
+
+<AccordionGroup>
+  <Accordion title="forking_dump — fork a copy to save in the background">
+    **Type:** `<boolean>`
+
+    When `Yes`, the server forks a child process to perform the database save, allowing the game to continue running without interruption. When `No`, the server pauses while the save completes.
+
+    ```mush
+    @config/set forking_dump=Yes
+    ```
+
+    <Tip>
+    Enable `forking_dump` on production servers to avoid noticeable lag during saves.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="dump_message — notification at start of save">
+    **Type:** `<string>`
+
+    The message broadcast to all players when a database save begins.
+
+    ```mush
+    @config/set dump_message=Saving database...
+    ```
+  </Accordion>
+
+  <Accordion title="dump_complete — notification at end of save">
+    **Type:** `<string>`
+
+    The message broadcast to all players when a database save finishes successfully.
+
+    ```mush
+    @config/set dump_complete=Database saved.
+    ```
+  </Accordion>
+
+  <Accordion title="dump_warning_1min — one-minute save warning">
+    **Type:** `<string>`
+
+    The message broadcast to all players approximately one minute before an automatic database save.
+
+    ```mush
+    @config/set dump_warning_1min=Database save in one minute.
+    ```
+  </Accordion>
+
+  <Accordion title="dump_warning_5min — five-minute save warning">
+    **Type:** `<string>`
+
+    The message broadcast to all players approximately five minutes before an automatic database save.
+
+    ```mush
+    @config/set dump_warning_5min=Database save in five minutes.
+    ```
+  </Accordion>
+
+  <Accordion title="dump_interval — time between automatic saves">
+    **Type:** `<time>`
+
+    How often the server automatically saves the database. Accepts seconds or a combination of `h`/`m`/`s` suffixes.
+
+    ```mush
+    @config/set dump_interval=1h
+    ```
+  </Accordion>
+
+  <Accordion title="warn_interval — time between automatic @wchecks">
+    **Type:** `<time>`
+
+    How often the server runs an automatic `@wcheck` to report warnings about objects. Accepts seconds or a combination of `h`/`m`/`s` suffixes.
+
+    ```mush
+    @config/set warn_interval=1h
+    ```
+  </Accordion>
+
+  <Accordion title="purge_interval — time between automatic @purges">
+    **Type:** `<time>`
+
+    How often the server runs an automatic `@purge` to remove destroyed objects from the database. Accepts seconds or a combination of `h`/`m`/`s` suffixes.
+
+    ```mush
+    @config/set purge_interval=1h
+    ```
+  </Accordion>
+
+  <Accordion title="dbck_interval — time between automatic @dbcks">
+    **Type:** `<time>`
+
+    How often the server runs an automatic `@dbck` consistency check on the database. Accepts seconds or a combination of `h`/`m`/`s` suffixes.
+
+    ```mush
+    @config/set dbck_interval=1h
+    ```
+  </Accordion>
+</AccordionGroup>

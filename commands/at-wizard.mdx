@@ -1,0 +1,363 @@
+---
+title: "@ Wizard Commands: Admin and Privileged Operations"
+description: "Reference for SharpMUSH wizard commands: @config, @shutdown, @restart, @boot, @newpassword, @pcreate, @power, @nuke, @wall, and @search."
+---
+
+Wizard commands are restricted to wizards and other privileged players. They expose server-level operations that affect all connected players or the game database itself: changing runtime configuration, shutting down or restarting the server, disconnecting players, resetting passwords, creating player accounts, managing power definitions, searching the database, and broadcasting messages to everyone online.
+
+<AccordionGroup>
+  <Accordion title="@config — view and change server configuration">
+    **Syntax**
+
+    ```mush
+    @config
+    @config [<category>|<option>]
+    @config/set <option>=<value>
+    @config/save <option>=<value>
+    ```
+
+    With no arguments, `@config` lists the categories of configuration options. With a category or option name, it lists all options in that category or shows the current value of the given option.
+
+    The wizard-only `/set` switch changes the value of `<option>` to `<value>` for the current session. This change does not persist across reboots. God can use `/save` to write the new value to `mush.cnf` as well as applying it in-game.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/set` | Change an option value for the current session (wizard only) |
+    | `/save` | Change an option and save it to `mush.cnf` (God only) |
+
+    **Examples**
+
+    ```mush
+    @config
+    @config costs
+    @config object_cost
+    @config/set player_start=#42
+    ```
+  </Accordion>
+
+  <Accordion title="@shutdown — shut down or reboot the game">
+    **Syntax**
+
+    ```mush
+    @shutdown[/panic][/reboot][/paranoid]
+    ```
+
+    Shuts down the game. Only Wizards may use this command.
+
+    `/reboot` restarts the game without disconnecting players. This is required to load changes to configuration files such as `mush.cnf` and `restrict.cnf`. Changes to `names.cnf` take effect without a reboot.
+
+    `/panic` performs a panic shutdown using a separate database file instead of the normal one. Only God may use this switch.
+
+    `/paranoid` causes the shutdown dump to be a paranoid dump (same as `@dump/paranoid`).
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/reboot` | Restart without disconnecting players |
+    | `/panic` | Panic shutdown using a separate database file (God only) |
+    | `/paranoid` | Use a paranoid dump format |
+  </Accordion>
+
+  <Accordion title="@restart — restart objects">
+    **Syntax**
+
+    ```mush
+    @restart <object>
+    @restart/all
+    ```
+
+    Halts `<object>` (as described in `@halt`) and then triggers its `STARTUP` attribute. If `<object>` is a player, this affects the player and all their objects. Players can use `@restart me` to restart their own objects.
+
+    The `/all` switch halts all objects (equivalent to `@allhalt`) and restarts them. Only a wizard may use `/all`.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/all` | Halt and restart all objects in the game (wizard only) |
+
+    **Examples**
+
+    ```mush
+    @restart me
+    @restart #200
+    @restart/all
+    ```
+  </Accordion>
+
+  <Accordion title="@boot — disconnect a player">
+    **Syntax**
+
+    ```mush
+    @boot[/silent] <player>
+    @boot/port[/silent] <descriptor number>
+    @boot/me
+    ```
+
+    Disconnects all of `<player>`'s connections from the game. Only admin and those with the `boot` power can `@boot` other players.
+
+    `/port` disconnects a specific connection descriptor as shown in the Wizard WHO listing, `lports()`, or `ports()`.
+
+    `/silent` suppresses the message telling the booted player that they were disconnected.
+
+    `/me` boots all of your own descriptors that have been idle for more than one minute. Players can use this to terminate hung connections without needing admin privileges.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/silent` | Do not inform the player they were booted |
+    | `/port` | Boot a specific connection descriptor |
+    | `/me` | Boot your own idle connections |
+
+    **Examples**
+
+    ```mush
+    @boot Griefplayer
+    @boot/silent Spammer
+    @boot/port 42
+    @boot/me
+    ```
+  </Accordion>
+
+  <Accordion title="@newpassword — change a player's password">
+    **Syntax**
+
+    ```mush
+    @newpassword <player>=<password>
+    @newpassword/generate <player>
+    ```
+
+    Changes `<player>`'s password. If the player is connected, they are informed that the password was changed and who changed it, but not what the new password is.
+
+    The `<player>` argument is evaluated; the `<password>` argument is not when entered directly from a client.
+
+    `/generate` creates a random password automatically and shows it to the enactor (but not to `<player>`).
+
+    The password must not contain whitespace, unprintable characters, or `=`.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/generate` | Generate a random password and show it to the enactor only |
+
+    **Examples**
+
+    ```mush
+    @newpassword Bob=s3cureP4ss
+    @newpassword/generate Alice
+    ```
+  </Accordion>
+
+  <Accordion title="@pcreate — create a player account">
+    **Syntax**
+
+    ```mush
+    @pcreate <name>=<password>[, <dbref>]
+    ```
+
+    Creates a player with the given name and password. This is a wizard-only command. If `<dbref>` is specified, it must be the dbref of a garbage object to use for the new player.
+
+    **Example**
+
+    ```mush
+    @pcreate Newplayer=initialpassword
+    ```
+  </Accordion>
+
+  <Accordion title="@power — list, display, and set powers">
+    **Syntax**
+
+    ```mush
+    @power/list [<power name pattern>]
+    @power <power>
+    @power <object>=[!]<power>
+    @power/add <power>=[<letter>], [<type(s)>], [<setperms>], [<unsetperms>]
+    @power/delete <power>
+    @power/alias <power>=<alias>
+    @power/letter <power>[=<letter>]
+    @power/restrict <power>=[<setperms>], [<unsetperms>]
+    @power/type <power>=<type(s)>
+    @power/enable <power>
+    @power/disable <power>
+    ```
+
+    `@power/list` lists all defined powers, optionally filtered by a name pattern. Providing a power name as a plain argument displays information about that power.
+
+    `@power <object>=[!]<power>` sets or clears a power on an object. Only Wizards can do this.
+
+    The remaining switches allow God to add, delete, and manage power definitions. Powers added with `@power/add` are saved with the database and do not need to be re-added at startup.
+
+    **`@power/add` arguments:**
+
+    - `<letter>` — one-letter abbreviation (must not conflict with other powers of the same type)
+    - `<type>` — space-separated list: `any`, `room`, `thing`, `player`, or `exit`. Defaults to `any`
+    - `<setperms>` — who can set and see the power (see flag permissions). Defaults to `any`
+    - `<unsetperms>` — who can clear the power. Defaults to `<setperms>`
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/list` | List all defined powers |
+    | `/add` | Add a new power definition (God only) |
+    | `/delete` | Delete a power entirely (God only) |
+    | `/alias` | Add a new alias for an existing power (God only) |
+    | `/letter` | Set or remove the single-letter alias (God only) |
+    | `/restrict` | Change who can set or unset a power (God only) |
+    | `/type` | Change which object types the power applies to (God only) |
+    | `/enable` | Re-enable a disabled power (God only) |
+    | `/disable` | Make a power invisible and unusable (God only) |
+
+    **Examples**
+
+    ```mush
+    @power/list
+    @power/list tport*
+    @power me=!tport_anywhere
+    @power/add MyPower=m, player, wizard
+    ```
+  </Accordion>
+
+  <Accordion title="@nuke — immediately destroy an object">
+    **Syntax**
+
+    ```mush
+    @nuke <object>
+    ```
+
+    `@nuke` is an alias for `@destroy/override`. It destroys `<object>` immediately, bypassing the normal two-cycle destruction process, and can destroy objects that have the `SAFE` flag set. If the `really_safe` config option is on, even `@nuke` cannot destroy `SAFE` objects — you must clear the `SAFE` flag first.
+
+    See the `@destroy` command (in [@-Building commands](/commands/at-building)) for a full description of the destruction process.
+
+    **Example**
+
+    ```mush
+    @nuke #1337
+    ```
+  </Accordion>
+
+  <Accordion title="@wall / @wizwall — broadcast a message">
+    **Syntax**
+
+    ```mush
+    @wall[/emit][/noeval] <message>
+    @rwall[/emit][/noeval] <message>
+    @wizwall[/emit][/noeval] <message>
+    ```
+
+    `@wall` sends `<message>` to all connected players. `@rwall` sends only to connected wizards and royalty. `@wizwall` is seen only by wizards.
+
+    `<message>` can be prefixed with `:` or `;` to pose or semi-pose it. The `/emit` switch emits the message without attribution. If `<message>` starts with `"` and the `chat_strip_quote` option is on, the `"` is stripped.
+
+    The message is prefixed with the value of the `wall_prefix`, `rwall_prefix`, or `wizwall_prefix` config option.
+
+    **Switches**
+
+    | Switch | Effect |
+    |--------|--------|
+    | `/emit` | Emit without attribution |
+    | `/noeval` | Do not evaluate `<message>` |
+
+    **Examples**
+
+    ```mush
+    @wall The game will restart in 5 minutes. Please save your work.
+    @wall :waves to everyone.
+    @wizwall This is a wizard-only note.
+    ```
+  </Accordion>
+
+  <Accordion title="@stats — display database statistics">
+    **Syntax**
+
+    ```mush
+    @stats [<player>]
+    @stats/tables
+    @stats/flags
+    @stats/chunks
+    @stats/regions
+    @stats/paging
+    @stats/freespace
+    ```
+
+    Displays the number of objects in the game broken down by type. Wizards can supply a player name to count only that player's objects.
+
+    `/tables` displays statistics on internal tables. `/flags` displays statistics about the flag and power system. The remaining switches display statistics or histograms about the chunk (attribute) memory system.
+
+    **Examples**
+
+    ```mush
+    @stats
+    @stats Alice
+    @stats/flags
+    @stats/tables
+    ```
+  </Accordion>
+
+  <Accordion title="@search — search the database">
+    **Syntax**
+
+    ```mush
+    @search [<player>] [<classN>=<restrictionN>[,...]][,<begin>,<end>]
+    ```
+
+    Searches the database and lists objects matching the given criteria. Scope can be narrowed using `<begin>` and `<end>` as first and last dbrefs to search.
+
+    If `<player>` is supplied, only that player's objects are searched. Use `all` to search everything. Mortals searching other players or `all` only see objects they can examine.
+
+    **Search classes**
+
+    | Class | Restriction |
+    |-------|-------------|
+    | `TYPE` | `THING`, `ROOM`, `EXIT`, `PLAYER`, `GARBAGE` |
+    | `NAME` | Objects whose name begins with the string |
+    | `EXITS`, `OBJECTS`, `ROOMS`, `PLAYERS` | Objects of that type whose name begins with the string |
+    | `ZONE` | Objects in the given zone (dbref) |
+    | `PARENT` | Children of the given parent (dbref) |
+    | `FLAGS` | Objects with the given flag characters (string of single letters) |
+    | `LFLAGS` | Objects with the given flag names (space-separated list) |
+    | `POWERS` | Objects with the given powers (space-separated list) |
+    | `ELOCK` | Objects that pass the given lock string |
+    | `EVAL` | Objects for which the restriction evaluates true (`##` is replaced by each dbref) |
+    | `EPLAYER`, `EROOM`, `EEXIT`, `ETHING` | Like `EVAL` but restricted to one type |
+    | `COMMAND` | Objects responding to `<restriction>` as a `$`-command |
+    | `LISTEN` | Objects responding to `<restriction>` via a listen |
+    | `MINDB` | Objects with dbrefs ≥ restriction |
+    | `MAXDB` | Objects with dbrefs ≤ restriction |
+    | `START` | Begin returning results at the Nth result |
+    | `COUNT` | Return at most N results |
+
+    Evaluating searches (`EVAL`, `EPLAYER`, `ETHING`, `EROOM`, `EEXIT`), attribute pattern searches (`COMMAND`, `LISTEN`), and `ELOCK` searches involving evaluation or indirect locks are computationally expensive and cost pennies (see `@config find_cost`).
+
+    **Examples**
+
+    ```mush
+    @search all type=player,flags=W
+    ```
+
+    ```mush
+    @search type=room
+    ```
+
+    ```mush
+    @search zone=#50
+    ```
+
+    ```mush
+    @search eval=gt(money(##),10)
+    ```
+
+    ```mush
+    @search all elock=FLAG^WIZARD|FLAG^ROYALTY
+    ```
+
+    ```mush
+    @search wizard_bc command=+who
+    ```
+  </Accordion>
+</AccordionGroup>

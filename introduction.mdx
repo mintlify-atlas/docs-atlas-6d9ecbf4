@@ -1,0 +1,97 @@
+---
+title: 'Introduction to SharpMUSH and Softcode'
+description: "SharpMUSH is a modern MUSH server with Softcode scripting. Learn its architecture, object model, Wizard permissions, and the Master Room concept."
+---
+
+SharpMUSH is a MUSH server built with modern amenities that make administration easier and bring a more contemporary approach to running a text-based game. At its core it inherits the tradition of **Softcode** — a domain-specific language baked into the server — that allows players and administrators to create commands, build objects and rooms, and add enhancements to the game world without touching the server's C# source code. On top of that foundation, SharpMUSH ships a modern web interface and features such as a Scene Logging System, so teams can manage games from anywhere.
+
+## Key considerations
+
+Before writing any Softcode or administering a SharpMUSH instance it is worth understanding a handful of architectural facts that shape how everything behaves.
+
+<CardGroup cols={2}>
+  <Card title="Single instance" icon="server">
+    SharpMUSH runs as a single instance. There is no horizontal scaling or multi-node deployment model to account for.
+  </Card>
+  <Card title="Connection types" icon="plug">
+    Players connect via **Telnet** or **WebSocket**. Both transports surface the same game interface.
+  </Card>
+  <Card title="Synchronous by default" icon="arrow-right">
+    Functions and command lists are synchronous across the whole system. Execution is predictable and ordered.
+  </Card>
+  <Card title="Async exceptions" icon="clock">
+    A small number of commands — such as `@dolist` and `@wait` — are asynchronous because they interact with the command queue.
+  </Card>
+</CardGroup>
+
+<Note>
+Most code changes to SharpMUSH are made using Softcode rather than modifying the server's underlying C# code. You will rarely need to recompile the server.
+</Note>
+
+### Paradigms at a glance
+
+SharpMUSH Softcode draws from two distinct programming paradigms depending on whether you are writing functions or commands.
+
+<Tabs>
+  <Tab title="Functions">
+    Functions follow the **functional paradigm**. They are designed for reads, data mapping, and string manipulation. Side effects within functions are possible but should be avoided — keep functions pure wherever you can.
+
+    Functions and commands both accept lists by means of delimiters, or singular values. Always check the documentation for a specific function to see which form it expects.
+  </Tab>
+  <Tab title="Commands">
+    Commands follow the **imperative paradigm**. They are the right tool for interaction, creation, and updates — anything that changes state in the game world.
+
+    Command lists are synchronous across the whole system and execute in the order they are written.
+  </Tab>
+</Tabs>
+
+## Softcode overview
+
+Softcode is the DSL that powers in-game customization. Rather than compiling and deploying new server code, you write Softcode directly on objects inside the game. The server evaluates it on demand — when a command is triggered, when an attribute is examined, or when a function call references it.
+
+<Info>
+Users can generally create commands and other Softcode on their own objects, or even on their character, to enhance their experience. Such code is **local to the location** the object carrying the command is in, unless promoted to global scope by a Wizard.
+</Info>
+
+When writing Softcode it is important to keep three concerns in mind:
+
+- **Locks** — who or what is allowed to interact with an object or trigger an action.
+- **Object Permissions** — the flags set on an object that govern what it can do.
+- **Owner Permissions** — the permissions associated with the owner of an object are factored in when that object's code runs.
+
+## Wizards and the Master Room
+
+<Steps>
+  <Step title="Wizard status">
+    Wizards hold a level of permissions that grants almost full control over the server. They handle most administration tasks: setting flags, overriding locks, and publishing globally accessible commands.
+  </Step>
+  <Step title="Publishing to the Master Room">
+    The **Master Room** (typically object `#2`, unless overridden in the server configuration) is the special location Wizards use to make commands globally accessible to all players on the server. Code stored here is available everywhere.
+  </Step>
+  <Step title="Local vs global scope">
+    Code on objects in ordinary rooms is only accessible to players and objects in the same location. Promoting an object to the Master Room, or setting the appropriate flags, elevates its commands to global scope.
+  </Step>
+</Steps>
+
+<Warning>
+Storing commands in the Master Room makes them available to every connected player. Review all code carefully before publishing it globally.
+</Warning>
+
+## Object types
+
+Everything in a SharpMUSH game world is represented as one of four object types. Understanding these is fundamental to building anything in Softcode.
+
+<AccordionGroup>
+  <Accordion title="Characters">
+    Each connection to the game is represented by a Character object. Characters bear attributes, descriptions, and other information that shape how they appear and what they can do. Players interact with the world through their Character.
+  </Accordion>
+  <Accordion title="Rooms">
+    Rooms form the geography of the game world. Players, objects, and exits all exist inside rooms. A room can have a description, attributes, and Softcode of its own.
+  </Accordion>
+  <Accordion title="Exits">
+    Exits link rooms together. A player uses an exit to travel from one room to another. Exits can carry locks that restrict who may pass through them.
+  </Accordion>
+  <Accordion title="Things">
+    Things are generic objects. They can represent physical items, abstract holders for Softcode, or any other construct that does not fit neatly into the Character, Room, or Exit categories. Most reusable command and function libraries are stored on Things.
+  </Accordion>
+</AccordionGroup>

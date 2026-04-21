@@ -1,0 +1,386 @@
+---
+title: "Information Functions: Query Object Properties"
+description: "Functions that return object names, types, flags, powers, locks, money, and quota in SharpMUSH — covering visibility, control checks, and property inspection."
+---
+
+Information functions return values related to objects or the game — such as an object's name, type, flags, powers, and locks. They also provide tools for checking who controls what, whether a player can find or see an object, and how locks evaluate against a given victim.
+
+<AccordionGroup>
+  <Accordion title="name() — get or set an object's name">
+    **Syntax**
+
+    ```mush
+    name(<object>[, <new name>])
+    ```
+
+    Returns the name of `<object>`. For exits, `name()` returns only the displayed name, not the full alias list.
+
+    With two arguments, `name()` attempts to rename `<object>` to `<new name>`, as per `@name`.
+  </Accordion>
+
+  <Accordion title="fullname() — complete name including aliases">
+    **Syntax**
+
+    ```mush
+    fullname(<object>)
+    ```
+
+    Returns the full name of `<object>`. Identical to `name()` except that for exits, `fullname()` returns the complete exit name including all aliases.
+
+    **Example**
+
+    ```mush
+    say fullname(south)
+    ```
+
+    ```text
+    You say, "South;sout;sou;so;s"
+    ```
+  </Accordion>
+
+  <Accordion title="alias() / fullalias() — object aliases">
+    **Syntax**
+
+    ```mush
+    alias(<object>[, <new alias>])
+    fullalias(<object>)
+    ```
+
+    `alias()` returns the first of `<object>`'s aliases. `fullalias()` returns all aliases set for `<object>`. Aliases are meaningful primarily for players and exits, though any object can have one set.
+
+    With two arguments, `alias()` attempts to change the alias for `<object>` to `<new alias>`, as per `@alias`.
+
+    **Examples**
+
+    ```mush
+    ex *Noltar/ALIAS
+    ```
+
+    ```text
+    ALIAS [#7$v]: $;No;Nol;Noli;Nolt
+    ```
+
+    ```mush
+    say alias(*Noltar)
+    ```
+
+    ```text
+    You say, "$"
+    ```
+
+    ```mush
+    say fullalias(*Noltar)
+    ```
+
+    ```text
+    You say, "$;No;Nol;Noli;Nolt"
+    ```
+  </Accordion>
+
+  <Accordion title="type() — object type">
+    **Syntax**
+
+    ```mush
+    type(<object>)
+    ```
+
+    Returns the type of an object: one of `PLAYER`, `THING`, `EXIT`, `ROOM`, or `GARBAGE`. Returns `#-1` if the object cannot be found.
+
+    **Examples**
+
+    ```mush
+    @create Test
+    think type(Test)
+    ```
+
+    ```text
+    THING
+    ```
+
+    ```mush
+    think type(me)
+    ```
+
+    ```text
+    PLAYER
+    ```
+
+    ```mush
+    think type(here)
+    ```
+
+    ```text
+    ROOM
+    ```
+  </Accordion>
+
+  <Accordion title="hastype() — check object type membership">
+    **Syntax**
+
+    ```mush
+    hastype(<object>, <type list>)
+    ```
+
+    Returns `1` if `<object>` belongs to one of the types listed in `<type list>`, and `0` otherwise. Valid types are `PLAYER`, `THING`, `ROOM`, `EXIT`, and `GARBAGE`.
+
+    **Examples**
+
+    ```mush
+    @create Test Object
+    think hastype(test object, PLAYER EXIT)
+    ```
+
+    ```text
+    0
+    ```
+
+    ```mush
+    think hastype(test object, PLAYER THING)
+    ```
+
+    ```text
+    1
+    ```
+  </Accordion>
+
+  <Accordion title="flags() — flag letters on an object or attribute">
+    **Syntax**
+
+    ```mush
+    flags()
+    flags([<object>[/<attribute>]])
+    ```
+
+    With no arguments, returns a string of all flag letters defined on the MUSH. Note that some flags have no letter, and multiple flags may share a letter.
+
+    With an `<object>`, returns `P`, `T`, `R`, or `E` (for player, thing, room, or exit), followed by the flag letters for each flag set on that object.
+
+    With `<object>/<attribute>`, returns the flag letters for each flag set on that attribute.
+
+    **Example**
+
+    ```mush
+    @create Test
+    @set Test=no_command puppet
+    think flags(Test)
+    ```
+
+    ```text
+    Tnp
+    ```
+  </Accordion>
+
+  <Accordion title="hasflag() — check a specific flag">
+    **Syntax**
+
+    ```mush
+    hasflag(<object>[/<attrib>], <flag>)
+    ```
+
+    Without `<attrib>`, returns `1` if `<object>` has the `<flag>` flag set, and `0` if not. With `<attrib>`, checks whether the attribute flag is set on that attribute instead.
+
+    Accepts full flag names (`Wizard`) or flag letters (`W`). You can check flags on any object regardless of whether you control it.
+
+    **Example**
+
+    ```mush
+    think hasflag(me, wizard)
+    ```
+
+    ```text
+    1
+    ```
+  </Accordion>
+
+  <Accordion title="lflags() — flag names as a list">
+    **Syntax**
+
+    ```mush
+    lflags()
+    lflags(<object>[/<attribute>])
+    ```
+
+    With an argument, returns a space-separated list of the full names of all flags on `<object>`, or on `<object>`'s `<attribute>`.
+
+    With no arguments, returns a space-separated list of all flag names known to the server, equivalent to `@list/flags`.
+
+    **Example**
+
+    ```mush
+    @create Test
+    @set Test=no_command puppet
+    think lflags(Test)
+    ```
+
+    ```text
+    NO_COMMAND PUPPET
+    ```
+  </Accordion>
+
+  <Accordion title="powers() — list or set powers">
+    **Syntax**
+
+    ```mush
+    powers()
+    powers(<object>)
+    powers(<object>, <power>)
+    ```
+
+    With no arguments, returns a space-separated list of all defined `@power`s on the MUSH.
+
+    With one argument, returns a list of powers possessed by `<object>`.
+
+    With two arguments, attempts to set `<power>` on `<object>`, as per `@power <object>=<power>`.
+  </Accordion>
+
+  <Accordion title="haspower() — check a specific power">
+    **Syntax**
+
+    ```mush
+    haspower(<object>, <power>)
+    ```
+
+    Returns `1` if `<object>` has the named power, and `0` if it does not. You can check powers on any object regardless of whether you control it.
+  </Accordion>
+
+  <Accordion title="money() — currency name or amount">
+    **Syntax**
+
+    ```mush
+    money(<integer>)
+    money(<object>)
+    ```
+
+    Given an integer, returns the appropriate currency name (singular or plural) for that amount, as set in the `money_singular` and `money_plural` `@config` options.
+
+    Otherwise, returns the amount of money `<object>` has. If `<object>` has the `no_pay` power, the value of the `max_pennies` `@config` option is returned. The object must have the power itself, not inherit it from an owner.
+
+    **Examples**
+
+    ```mush
+    say money(Javelin)
+    ```
+
+    ```text
+    You say, "150"
+    ```
+
+    ```mush
+    say money(1)
+    ```
+
+    ```text
+    You say, "Penny"
+    ```
+
+    ```mush
+    say money(2)
+    ```
+
+    ```text
+    You say, "Pennies"
+    ```
+  </Accordion>
+
+  <Accordion title="quota() — player object quota">
+    **Syntax**
+
+    ```mush
+    quota(<player>)
+    ```
+
+    Returns the player's quota — the maximum number of objects they can create if quotas are in effect. Returns `99999` for players with the `No_Quota` `@power`, making it safe to use in numerical comparisons.
+
+    You must control `<player>` or have the `See_All` or `Quotas` `@power` to use this function.
+  </Accordion>
+
+  <Accordion title="controls() — check control over an object">
+    **Syntax**
+
+    ```mush
+    controls(<object>, <victim>[/<attribute>])
+    ```
+
+    Without `<attribute>`, returns `1` if `<object>` controls `<victim>`, or `0` if not.
+
+    With `<attribute>`, returns `1` if `<object>` could successfully set `<attribute>` on `<victim>` (or alter it if it already exists).
+
+    Returns `#-1 ARGN NOT FOUND` if one of the objects does not exist, or `#-1 BAD ATTR NAME` if `<attribute>` is invalid. You must control `<object>` or `<victim>`, or have the `See_All` power.
+  </Accordion>
+
+  <Accordion title="findable() — check whether one object can locate another">
+    **Syntax**
+
+    ```mush
+    findable(<object>, <victim>)
+    ```
+
+    Returns `1` if `<object>` can locate `<victim>`, or `0` if it cannot. Returns `#-1 ARGN NOT FOUND` if either object does not exist.
+
+    The object executing the function must be `see_all` or control both `<object>` and `<victim>`.
+  </Accordion>
+
+  <Accordion title="visible() — check examination or attribute visibility">
+    **Syntax**
+
+    ```mush
+    visible(<object>, <victim>[/<attribute>])
+    ```
+
+    Without an attribute name, returns `1` if `<object>` can examine `<victim>`, or `0` if not.
+
+    With an attribute name, returns `1` if `<object>` can see `<attribute>` on `<victim>`, or `0` if not.
+
+    If `<object>`, `<victim>`, or `<attribute>` is invalid, returns `0`.
+  </Accordion>
+
+  <Accordion title="lock() — read or set an object's lock">
+    **Syntax**
+
+    ```mush
+    lock(<object>[/<locktype>][, <new value>])
+    ```
+
+    Returns the text string equivalent of the `@lock` on `<object>`. `<locktype>` can be any valid `@lock` switch (e.g., `Enter`, `user:foo`) and defaults to `Basic`. You must be able to examine the lock.
+
+    If `<new value>` is given, `lock()` attempts to change the lock as `@lock` would. You must control the object.
+  </Accordion>
+
+  <Accordion title="testlock() — evaluate a lock against a victim">
+    **Syntax**
+
+    ```mush
+    testlock(<key>, <victim>)
+    ```
+
+    Returns `1` if `<victim>` would pass the lock defined in `<key>` as run by the caller, and `0` if it would fail. The lock is evaluated from the caller's perspective.
+
+    **Examples**
+
+    ```mush
+    think testlock(TYPE^PLAYER&FLAG^WIZARD, *Gandalf)
+    ```
+
+    ```text
+    1
+    ```
+
+    ```mush
+    think testlock(TYPE^PLAYER&FLAG^WIZARD, *Bilbo)
+    ```
+
+    ```text
+    0
+    ```
+
+    You can escape the first character of `<key>` using double backslashes — for example, to check if a player has an attribute `+FOO` with value `BAR`:
+
+    ```mush
+    think testlock(\\+FOO:BAR,*Walker)
+    ```
+
+    ```text
+    0
+    ```
+  </Accordion>
+</AccordionGroup>

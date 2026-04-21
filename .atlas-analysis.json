@@ -1,0 +1,177 @@
+{
+  "projectType": "general",
+  "projectName": "SharpMUSH Guide",
+  "projectDescription": "Comprehensive reference documentation for SharpMUSH, a modern MUSH server with Softcode scripting, covering commands, functions, configuration, and guides for players and administrators.",
+  "theme": "maple",
+  "primaryColor": "#2E7D6B",
+  "lightColor": "#4CAF96",
+  "darkColor": "#1A4D42",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Introduction",
+            "pages": [
+              "introduction",
+              "historical-context"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/code-style",
+              "guides/examples"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Command Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "commands/index",
+              "commands/special-syntax"
+            ]
+          },
+          {
+            "group": "Basic Commands",
+            "pages": [
+              "commands/communication",
+              "commands/movement",
+              "commands/objects",
+              "commands/information",
+              "commands/socket-commands"
+            ]
+          },
+          {
+            "group": "@ Commands",
+            "pages": [
+              "commands/at-building",
+              "commands/at-attributes",
+              "commands/at-general",
+              "commands/at-wizard"
+            ]
+          },
+          {
+            "group": "Locks & Permissions",
+            "pages": [
+              "commands/locking",
+              "commands/flags",
+              "commands/flag-permissions"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Function Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "functions/index",
+              "functions/function-types"
+            ]
+          },
+          {
+            "group": "Data & Logic",
+            "pages": [
+              "functions/list-functions",
+              "functions/string-functions",
+              "functions/math-functions",
+              "functions/boolean-functions",
+              "functions/utility-functions"
+            ]
+          },
+          {
+            "group": "Object & World",
+            "pages": [
+              "functions/dbref-functions",
+              "functions/attribute-functions",
+              "functions/information-functions",
+              "functions/connection-functions"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "functions/json-functions",
+              "functions/sql-functions",
+              "functions/regular-expression-functions",
+              "functions/time-functions",
+              "functions/communication-functions"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Configuration",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "configuration/index"
+            ]
+          },
+          {
+            "group": "Server Settings",
+            "pages": [
+              "configuration/network",
+              "configuration/database",
+              "configuration/limits",
+              "configuration/logging"
+            ]
+          },
+          {
+            "group": "Game Settings",
+            "pages": [
+              "configuration/cosmetic",
+              "configuration/costs",
+              "configuration/flags",
+              "configuration/chat",
+              "configuration/commands-config",
+              "configuration/functions-config",
+              "configuration/attributes-config"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Softcode scripting language (DSL) for in-game customization",
+    "Rich command system with @-commands for building and administration",
+    "Hundreds of built-in functions for string, list, math, and object manipulation",
+    "Flexible locking and permissions system",
+    "JSON and SQL support for advanced data handling",
+    "Web interface with WebSocket and Telnet connectivity",
+    "Scene logging system",
+    "Wizard-level administration tools",
+    "Master Room for global command storage"
+  ],
+  "publicApiSurface": [
+    "iter(list, pattern[, delimiter[, output separator]])",
+    "u(attribute[, arg1, ...])",
+    "setq(register, value)",
+    "get(object/attribute)",
+    "@dolist[/switches] list=action list",
+    "@trigger object/attribute[=arg1, ...]",
+    "@force object=command",
+    "@set object=flag",
+    "@lock object=key",
+    "@create name[=cost]",
+    "@dig room name[=exit_to,exit_from]",
+    "@open exit[=destination]",
+    "@attribute/set name=flags",
+    "@function name=object/attribute",
+    "lsearch(class, restrictions)",
+    "pemit(object, message)",
+    "iter(list, pattern)",
+    "map(function, list)",
+    "filter(function, list)",
+    "sql(query)"
+  ]
+}

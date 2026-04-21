@@ -1,0 +1,1017 @@
+---
+title: 'SharpMUSH Function Types: All Categories Explained'
+description: "All SharpMUSH function categories explained: attribute, boolean, list, math, string, dbref, connection, JSON, SQL, regex, time, and utility — with key functions per type."
+---
+
+SharpMUSH organizes its built-in functions into categories based on what they operate on. Understanding which category a function belongs to helps you choose the right tool and navigate the in-game help system. The command `@list/functions` lists every function on a running server, while `@function` shows only the custom global functions registered with `@function`.
+
+The sections below cover each category in detail, including its purpose, key functions, and example usage.
+
+---
+
+## Attribute functions
+
+Attribute functions read attribute values from objects or evaluate attributes as user-defined functions. They are the foundation of softcode reuse — you store logic in an attribute and invoke it with `u()` or `ufun()`.
+
+<AccordionGroup>
+  <Accordion title="get() / xget() — read an attribute value">
+    Returns the value of `<attribute>` on `<object>`. `xget()` is a two-argument form: `xget(<object>, <attribute>)`.
+
+    ```mush
+    @va me=Hello, world
+    think get(me/va)
+    ```
+
+    ```text
+    Hello, world
+    ```
+  </Accordion>
+
+  <Accordion title="ufun() / u() — evaluate an attribute as a function">
+    `ufun([<object>/]<attribute>[, <arg0>, ..., <arg29>])`
+
+    Evaluates `<attribute>` on `<object>` (or the calling object if omitted) and returns the result. Up to 30 arguments are passed as `%0`–`%9` and `v(10)`–`v(29)`. `u()` is an alias for TinyMUSH compatibility.
+
+    ```mush
+    &GREET me=Hello, %0!
+    think ufun(greet, World)
+    ```
+
+    ```text
+    Hello, World!
+    ```
+  </Accordion>
+
+  <Accordion title="ulambda() — evaluate an anonymous attribute">
+    `ulambda([<object>/]<attribute>[, <arg0>, ..., <arg29>])`
+
+    Identical to `ufun()`, but accepts anonymous (lambda) attributes in addition to named ones. See the lambda documentation for details on anonymous attribute syntax.
+  </Accordion>
+
+  <Accordion title="ulocal() — evaluate an attribute with register isolation">
+    `ulocal([<object>/]<attribute>[, <arg0>, ..., <arg29>])`
+
+    Like `ufun()`, but saves and restores all global q-registers (`%q0`–`%q9`, `%qa`–`%qz`) around the call. Use this when the called attribute may belong to an untrusted object that could overwrite your register state.
+
+    ```mush
+    &MESSY test=[setq(0, clobbered)]done
+    think [setq(0, safe)][ulocal(test/messy)]:%q0
+    ```
+
+    ```text
+    done:safe
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Bitwise functions
+
+Bitwise functions operate on individual bits of integer values. They are useful for compact flag storage and low-level numeric manipulation.
+
+<AccordionGroup>
+  <Accordion title="Key bitwise functions">
+    | Function | Description |
+    |---|---|
+    | `shl(<n>, <bits>)` | Shift `<n>` left by `<bits>` positions |
+    | `shr(<n>, <bits>)` | Shift `<n>` right by `<bits>` positions |
+    | `band(<a>, <b>)` | Bitwise AND |
+    | `bor(<a>, <b>)` | Bitwise OR |
+    | `bxor(<a>, <b>)` | Bitwise XOR |
+    | `bnot(<n>)` | Bitwise NOT |
+
+    ```mush
+    think shl(1, 3)
+    ```
+
+    ```text
+    8
+    ```
+
+    ```mush
+    think bor(5, 3)
+    ```
+
+    ```text
+    7
+    ```
+  </Accordion>
+</AccordionGroup>
+
+<Info>
+  Bitwise functions always operate on integers. Passing a non-integer value will produce an error.
+</Info>
+
+---
+
+## Boolean functions
+
+Boolean functions produce `0` (false) or `1` (true). They are used for conditional logic inside softcode expressions.
+
+<AccordionGroup>
+  <Accordion title="or() / and() / not()">
+    ```mush
+    think or(0, 1)
+    ```
+
+    ```text
+    1
+    ```
+
+    ```mush
+    think and(1, 1)
+    ```
+
+    ```text
+    1
+    ```
+
+    ```mush
+    think not(0)
+    ```
+
+    ```text
+    1
+    ```
+  </Accordion>
+
+  <Accordion title="Full list of boolean functions">
+    | Function | Description |
+    |---|---|
+    | `and(<a>, <b>[, ...])` | Returns 1 if all arguments are true |
+    | `or(<a>, <b>[, ...])` | Returns 1 if any argument is true |
+    | `not(<a>)` | Returns 1 if `<a>` is false |
+    | `xor(<a>, <b>)` | Returns 1 if exactly one argument is true |
+    | `nand(<a>, <b>[, ...])` | NOT AND |
+    | `nor(<a>, <b>[, ...])` | NOT OR |
+    | `t(<string>)` | Returns 1 if `<string>` is boolean-true (non-zero, non-empty) |
+    | `isint(<string>)` | Returns 1 if the string is a valid integer |
+    | `isnum(<string>)` | Returns 1 if the string is a valid number |
+    | `isword(<string>)` | Returns 1 if the string contains only word characters |
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Channel functions
+
+Channel functions retrieve information about in-game communication channels.
+
+<AccordionGroup>
+  <Accordion title="Key channel functions">
+    | Function | Description |
+    |---|---|
+    | `ctitle(<channel>, <player>)` | Returns a player's title on a channel |
+    | `cwho(<channel>)` | Returns a list of players on a channel |
+    | `cowner(<channel>)` | Returns the dbref of the channel owner |
+    | `cdesc(<channel>)` | Returns the channel description |
+    | `cflags(<channel>)` | Returns channel flags |
+    | `cstats([<player>])` | Returns channel statistics |
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Communication functions
+
+Communication functions send messages to objects, rooms, or sets of players. Unlike the `say`/`pose` commands, these functions can be used silently inside softcode.
+
+<AccordionGroup>
+  <Accordion title="pemit() — send a message to a specific object">
+    `pemit(<object>, <message>)`
+
+    Sends `<message>` to `<object>` without any prefix. The message is not seen by anyone else in the same room.
+
+    ```mush
+    @trigger me/ACTION=pemit(%#, Hello, just you!)
+    ```
+  </Accordion>
+
+  <Accordion title="oemit() — send a message to everyone except one object">
+    `oemit(<object>, <message>)`
+
+    Sends `<message>` to everyone in the same room as `<object>`, except `<object>` itself.
+  </Accordion>
+
+  <Accordion title="remit() — send a message to a room">
+    `remit(<room>, <message>)`
+
+    Sends `<message>` to everyone in `<room>`.
+  </Accordion>
+
+  <Accordion title="cemit() — send a message to a channel">
+    `cemit(<channel>, <message>)`
+
+    Broadcasts `<message>` to everyone listening on `<channel>`.
+  </Accordion>
+
+  <Accordion title="Full list of communication functions">
+    | Function | Description |
+    |---|---|
+    | `pemit(<obj>, <msg>)` | Private message to one object |
+    | `oemit(<obj>, <msg>)` | Message to all in room except one object |
+    | `remit(<room>, <msg>)` | Message to all in a room |
+    | `cemit(<channel>, <msg>)` | Message to a channel |
+    | `lemit(<msg>)` | Local emit — current room |
+    | `zemit(<zone>, <msg>)` | Message to all in a zone |
+    | `nsemit(<obj>, <msg>)` | No-spoof variant of pemit |
+    | `nsremit(<room>, <msg>)` | No-spoof variant of remit |
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Connection functions
+
+Connection functions return information about a connected player's network session. They are useful for building idle-kickers, connection monitors, and diagnostic tools.
+
+<AccordionGroup>
+  <Accordion title="Key connection functions">
+    | Function | Description |
+    |---|---|
+    | `conn(<player>)` | Returns seconds since the player connected |
+    | `idle(<player>)` | Returns seconds since the player last typed |
+    | `ipaddr(<player>)` | Returns the player's IP address |
+    | `doing(<player>)` | Returns the player's `@doing` line |
+    | `conntotal(<player>)` | Returns total connection time for the session |
+    | `connnum(<player>)` | Returns the number of concurrent connections |
+
+    ```mush
+    think idle(%#)
+    ```
+
+    ```text
+    3
+    ```
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+  `ipaddr()` may be restricted to wizards depending on your game's configuration.
+</Warning>
+
+---
+
+## Dbref functions
+
+Dbref functions return object database references or navigate relationships between objects. They form the core of spatial queries — finding what is in a room, where something is located, and what exits lead where.
+
+<AccordionGroup>
+  <Accordion title="loc() — find where an object is">
+    `loc(<object>)`
+
+    Returns the dbref of the room or object that contains `<object>`.
+
+    ```mush
+    think loc(%#)
+    ```
+
+    ```text
+    #0
+    ```
+  </Accordion>
+
+  <Accordion title="lexits() — list exits in a room">
+    `lexits(<room>)`
+
+    Returns a space-separated list of dbrefs for all exits in `<room>`.
+
+    ```mush
+    think lexits(here)
+    ```
+
+    ```text
+    #12 #14 #17
+    ```
+  </Accordion>
+
+  <Accordion title="Full list of dbref functions">
+    | Function | Description |
+    |---|---|
+    | `loc(<obj>)` | Location of an object |
+    | `lexits(<room>)` | List of exits in a room |
+    | `contents(<obj>)` | List of objects inside an object |
+    | `lcon(<obj>)` | Alias for `contents()` |
+    | `owner(<obj>)` | Dbref of the object's owner |
+    | `parent(<obj>)` | Dbref of the object's parent |
+    | `zone(<obj>)` | Dbref of the object's zone master |
+    | `home(<obj>)` | Dbref of the object's home |
+    | `exits(<obj>)` | Exits attached to an object |
+    | `next(<obj>)` | Next object in the contents list |
+    | `lplayers(<room>)` | List of connected players in a room |
+    | `ncon(<obj>)` | Count of objects in contents |
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## HTML functions
+
+HTML functions output HTML tags for Pueblo and WebSocket-enabled clients. They have no visible effect on plain telnet connections.
+
+<AccordionGroup>
+  <Accordion title="Key HTML functions">
+    | Function | Description |
+    |---|---|
+    | `tag(<tag>[, <args>])` | Wraps content in an HTML tag |
+    | `endtag(<tag>)` | Outputs a closing HTML tag |
+    | `tagwrap(<tag>, <content>[, <args>])` | Wraps content with open and close tags |
+    | `puebloclient()` | Returns 1 if the client supports Pueblo |
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Information functions
+
+Information functions query properties of objects in the game world — their flags, money balance, names, types, and more.
+
+<AccordionGroup>
+  <Accordion title="flags() — retrieve an object's flags">
+    `flags(<object>)`
+
+    Returns a string of flag letters set on `<object>`.
+
+    ```mush
+    think flags(%#)
+    ```
+
+    ```text
+    Pc
+    ```
+  </Accordion>
+
+  <Accordion title="money() — retrieve an object's money balance">
+    `money(<object>)`
+
+    Returns the number of coins (or whatever the game's currency is named) held by `<object>`.
+
+    ```mush
+    think money(%#)
+    ```
+
+    ```text
+    100
+    ```
+  </Accordion>
+
+  <Accordion title="Full list of information functions">
+    | Function | Description |
+    |---|---|
+    | `flags(<obj>)` | Flag string for an object |
+    | `money(<obj>)` | Coin balance |
+    | `name(<obj>)` | Object name |
+    | `fullname(<obj>)` | Full name including aliases |
+    | `type(<obj>)` | Object type: PLAYER, ROOM, EXIT, THING |
+    | `alias(<obj>)` | Alias list |
+    | `creation_time(<obj>)` | Unix timestamp of creation |
+    | `modify_time(<obj>)` | Unix timestamp of last attribute change |
+    | `numof(<obj>)` | Dbref number as integer |
+    | `hasflag(<obj>, <flag>)` | Returns 1 if the flag is set |
+    | `hastype(<obj>, <type>)` | Returns 1 if the object is the given type |
+    | `controls(<obj1>, <obj2>)` | Returns 1 if `<obj1>` controls `<obj2>` |
+    | `visible(<obj1>, <obj2>)` | Returns 1 if `<obj1>` can see `<obj2>` |
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## JSON functions
+
+JSON functions create and manipulate JSON data structures inside softcode. They are useful for exchanging structured data with external systems via webhooks or SQL, and for storing complex data in attributes.
+
+<AccordionGroup>
+  <Accordion title="json() — create a JSON value">
+    `json(<type>, <value>[, ...])`
+
+    Creates a JSON value. `<type>` can be `string`, `number`, `boolean`, `null`, `array`, or `object`.
+
+    ```mush
+    think json(string, hello)
+    ```
+
+    ```text
+    "hello"
+    ```
+
+    ```mush
+    think json(array, json(number,1), json(number,2), json(number,3))
+    ```
+
+    ```text
+    [1,2,3]
+    ```
+  </Accordion>
+
+  <Accordion title="json_get() — read a value from a JSON structure">
+    `json_get(<json>, <path>[, ...])`
+
+    Retrieves a nested value from a JSON object or array by specifying path components.
+
+    ```mush
+    think json_get({"a":{"b":42}}, a, b)
+    ```
+
+    ```text
+    42
+    ```
+  </Accordion>
+
+  <Accordion title="json_map() — transform a JSON array">
+    `json_map([<obj>/]<attr>, <json array>[, <arg>, ...])`
+
+    Applies a user-defined attribute to each element of a JSON array and returns the results as a new JSON array.
+  </Accordion>
+
+  <Accordion title="Full list of JSON functions">
+    | Function | Description |
+    |---|---|
+    | `json(<type>, <val>[, ...])` | Create a JSON value |
+    | `json_get(<json>, <path>[, ...])` | Read from a JSON structure |
+    | `json_set(<json>, <path>[, ...], <val>)` | Write into a JSON structure |
+    | `json_map(<obj/attr>, <array>[, ...])` | Apply function to JSON array |
+    | `json_query(<json>, <op>[, ...])` | Query properties of JSON values |
+    | `isjson(<string>)` | Returns 1 if the string is valid JSON |
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## List functions
+
+List functions manipulate space-separated (or custom-delimited) word lists. They cover sorting, searching, splitting, merging, and set operations.
+
+<AccordionGroup>
+  <Accordion title="first() and rest() — split a list">
+    `first(<list>[, <delim>])` — returns the first element.
+    `rest(<list>[, <delim>])` — returns everything after the first element.
+
+    ```mush
+    say first(rest(This is a nice day))
+    ```
+
+    ```text
+    You say, "is"
+    ```
+  </Accordion>
+
+  <Accordion title="revwords() — reverse a list">
+    `revwords(<list>[, <delim>])`
+
+    Returns the list with its elements in reverse order.
+
+    ```mush
+    think revwords(a b c d)
+    ```
+
+    ```text
+    d c b a
+    ```
+  </Accordion>
+
+  <Accordion title="Full list of list functions">
+    | Function | Description |
+    |---|---|
+    | `first(<list>[, <d>])` | First element |
+    | `rest(<list>[, <d>])` | All but first element |
+    | `last(<list>[, <d>])` | Last element |
+    | `revwords(<list>[, <d>])` | Reverse element order |
+    | `words(<list>[, <d>])` | Count elements |
+    | `nth(<n>, <list>[, <d>])` | Nth element |
+    | `sort(<list>[, <type>[, <d>[, <osep>]]])` | Sort elements |
+    | `sortby(<obj/attr>, <list>[, <d>])` | Sort using a comparator attribute |
+    | `lsearch(<type>, <class>, <val>)` | Search db for matching objects |
+    | `setunion(<l1>, <l2>[, <d>])` | Set union of two lists |
+    | `setinter(<l1>, <l2>[, <d>])` | Set intersection |
+    | `setdiff(<l1>, <l2>[, <d>])` | Set difference |
+    | `member(<list>, <word>[, <d>])` | Position of word in list, or 0 |
+    | `match(<list>, <pattern>[, <d>])` | Position of matching word, or 0 |
+    | `grab(<list>, <pattern>[, <d>])` | First element matching a pattern |
+    | `graball(<list>, <pattern>[, <d>])` | All elements matching a pattern |
+    | `squish(<list>[, <d>])` | Remove duplicate adjacent elements |
+    | `unique(<list>[, <d>])` | Remove all duplicates |
+    | `splice(<l1>, <l2>[, <d>])` | Interleave two lists |
+    | `shuffle(<list>[, <d>])` | Randomly reorder elements |
+    | `iter(<list>, <pat>[, <d>[, <osep>]])` | Transform every element |
+    | `map(<obj/attr>, <list>[, <d>[, <osep>]])` | Apply attribute to every element |
+    | `filter(<obj/attr>, <list>[, <d>])` | Keep elements where attribute returns 1 |
+    | `fold(<obj/attr>, <list>[, <base>[, <d>]])` | Reduce list to single value |
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Mail functions
+
+Mail functions interact with the `@mail` system for in-game player mail.
+
+<AccordionGroup>
+  <Accordion title="Key mail functions">
+    | Function | Description |
+    |---|---|
+    | `mail(<player>[, <folder>])` | Count of mail messages |
+    | `mailfrom(<player>, <msgnum>)` | Sender of a mail message |
+    | `mailsubject(<player>, <msgnum>)` | Subject of a mail message |
+    | `mailtime(<player>, <msgnum>)` | Timestamp of a mail message |
+    | `folderstats(<player>[, <folder>])` | Stats for a mail folder |
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Math functions
+
+Math functions perform numeric operations. Some work on both integers and floating-point numbers; others are integer-only.
+
+<AccordionGroup>
+  <Accordion title="Basic arithmetic">
+    ```mush
+    think add(3, 4)
+    ```
+
+    ```text
+    7
+    ```
+
+    ```mush
+    think div(10, 3)
+    ```
+
+    ```text
+    3
+    ```
+
+    ```mush
+    think fdiv(10, 3)
+    ```
+
+    ```text
+    3.333333
+    ```
+  </Accordion>
+
+  <Accordion title="Full list of math functions">
+    | Function | Description |
+    |---|---|
+    | `add(<a>, <b>[, ...])` | Addition |
+    | `sub(<a>, <b>)` | Subtraction |
+    | `mul(<a>, <b>[, ...])` | Multiplication |
+    | `div(<a>, <b>)` | Integer division |
+    | `fdiv(<a>, <b>)` | Floating-point division |
+    | `mod(<a>, <b>)` | Modulo |
+    | `remainder(<a>, <b>)` | IEEE remainder |
+    | `abs(<n>)` | Absolute value |
+    | `sign(<n>)` | Returns -1, 0, or 1 |
+    | `max(<a>, <b>[, ...])` | Maximum value |
+    | `min(<a>, <b>[, ...])` | Minimum value |
+    | `sqrt(<n>)` | Square root |
+    | `power(<base>, <exp>)` | Exponentiation |
+    | `log(<n>[, <base>])` | Logarithm |
+    | `ln(<n>)` | Natural logarithm |
+    | `ceil(<n>)` | Round up |
+    | `floor(<n>)` | Round down |
+    | `round(<n>, <places>)` | Round to N decimal places |
+    | `trunc(<n>)` | Truncate decimal part |
+    | `pi()` | Value of π |
+    | `e()` | Value of e |
+    | `sin(<n>)` | Sine |
+    | `cos(<n>)` | Cosine |
+    | `tan(<n>)` | Tangent |
+    | `asin(<n>)` | Arcsine |
+    | `acos(<n>)` | Arccosine |
+    | `atan(<n>)` | Arctangent |
+    | `atan2(<y>, <x>)` | Two-argument arctangent |
+    | `randomrange(<low>, <high>)` | Random integer in range |
+    | `randword(<list>[, <d>])` | Random element from list |
+    | `sum(<list>[, <d>])` | Sum all elements of a list |
+    | `mean(<list>[, <d>])` | Arithmetic mean |
+    | `median(<list>[, <d>])` | Median value |
+    | `stddev(<list>[, <d>])` | Standard deviation |
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Regular expression functions
+
+Regular expression functions apply Perl-compatible regular expressions (PCRE) to strings. They are used for pattern matching, extraction, and substitution.
+
+<AccordionGroup>
+  <Accordion title="regmatch() — test a string against a pattern">
+    `regmatch(<string>, <pattern>[, <register list>])`
+
+    Returns 1 if `<string>` matches `<pattern>`. If `<register list>` is given, capture groups are stored in the named q-registers.
+
+    ```mush
+    think regmatch(Hello World, ^Hello (\w+)$, 0)
+    ```
+
+    ```text
+    1
+    ```
+
+    ```mush
+    think %q0
+    ```
+
+    ```text
+    World
+    ```
+  </Accordion>
+
+  <Accordion title="regsub() — substitute using a pattern">
+    `regsub(<string>, <pattern>, <replacement>[, <flags>])`
+
+    Replaces occurrences of `<pattern>` in `<string>` with `<replacement>`. Capture group references (`\1`, `\2`, etc.) can be used in the replacement.
+
+    ```mush
+    think regsub(Hello World, World, MUSH)
+    ```
+
+    ```text
+    Hello MUSH
+    ```
+  </Accordion>
+
+  <Accordion title="Full list of regular expression functions">
+    | Function | Description |
+    |---|---|
+    | `regmatch(<str>, <pat>[, <regs>])` | Match and optionally capture |
+    | `regsub(<str>, <pat>, <repl>[, <flags>])` | Substitute matches |
+    | `regmatchi(<str>, <pat>[, <regs>])` | Case-insensitive match |
+    | `regsubi(<str>, <pat>, <repl>[, <flags>])` | Case-insensitive substitution |
+    | `regedit(<str>, <pat>, <repl>)` | Edit string with pattern |
+    | `regrab(<list>, <pat>[, <d>])` | First list element matching pattern |
+    | `regraball(<list>, <pat>[, <d>])` | All list elements matching pattern |
+    | `regrabi(<list>, <pat>[, <d>])` | Case-insensitive regrab |
+    | `regraball i(<list>, <pat>[, <d>])` | Case-insensitive regraball |
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+  Regular expressions use PCRE syntax. Unescaped special characters in dynamic patterns can cause unexpected behavior. Always escape user-supplied pattern input with `escape()` before passing it to regexp functions.
+</Warning>
+
+---
+
+## SQL functions
+
+SQL functions allow softcode to query external relational databases configured with the game's SQL connection settings.
+
+<AccordionGroup>
+  <Accordion title="sql() — run a query">
+    `sql(<query>[, <row separator>[, <field separator>]])`
+
+    Executes `<query>` against the configured SQL database and returns the results. Rows are separated by `<row separator>` (default: `|`) and fields by `<field separator>` (default: `,`).
+
+    ```mush
+    think sql(SELECT name FROM players WHERE id = 1)
+    ```
+
+    ```text
+    Mortimer
+    ```
+  </Accordion>
+
+  <Accordion title="sqlescape() — safely escape user input">
+    `sqlescape(<string>)`
+
+    Escapes `<string>` for safe inclusion in an SQL query, preventing injection attacks.
+
+    ```mush
+    think sql(SELECT * FROM log WHERE name = '[sqlescape(%0)]')
+    ```
+  </Accordion>
+
+  <Accordion title="Full list of SQL functions">
+    | Function | Description |
+    |---|---|
+    | `sql(<query>[, <rsep>[, <fsep>]])` | Execute a query and return results |
+    | `sqlescape(<string>)` | Escape a string for SQL |
+    | `sqlrows(<query>)` | Count rows returned by a query |
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+  Always use `sqlescape()` on any user-supplied data before including it in a query. Direct interpolation of `%0` or similar substitutions into SQL strings is a critical security vulnerability.
+</Warning>
+
+---
+
+## String functions
+
+String functions transform and inspect text. They handle case conversion, padding, trimming, searching, and special-character escaping.
+
+<AccordionGroup>
+  <Accordion title="escape() — escape special characters">
+    `escape(<string>)`
+
+    Returns `<string>` with all MUSH special characters prefixed by `\` so they are treated as literals rather than being parsed.
+  </Accordion>
+
+  <Accordion title="flip() — reverse a string">
+    `flip(<string>)`
+
+    Returns `<string>` with its characters in reverse order.
+
+    ```mush
+    think flip(Hello)
+    ```
+
+    ```text
+    olleH
+    ```
+  </Accordion>
+
+  <Accordion title="s() — force a second evaluation (use with caution)">
+    `s(<string>)`
+
+    Performs a second round of evaluation on `<string>`. This is extremely dangerous with user-supplied input because it evaluates the string as softcode.
+
+    ```mush
+    &test me=$eval *: say When we eval %0, we get [s(%0)]
+    eval \[ucstr(test)]
+    ```
+
+    ```text
+    You say, "When we eval [ucstr(test)], we get TEST"
+    ```
+  </Accordion>
+
+  <Accordion title="Full list of string functions">
+    | Function | Description |
+    |---|---|
+    | `escape(<str>)` | Escape special characters |
+    | `flip(<str>)` | Reverse a string |
+    | `lcstr(<str>)` | Convert to lowercase |
+    | `ucstr(<str>)` | Convert to uppercase |
+    | `capstr(<str>)` | Capitalize first character |
+    | `art(<str>)` | Return "a" or "an" based on the string |
+    | `trim(<str>[, <side>[, <char>]])` | Remove leading/trailing characters |
+    | `ljust(<str>, <width>[, <fill>])` | Left-justify in a field |
+    | `rjust(<str>, <width>[, <fill>])` | Right-justify in a field |
+    | `center(<str>, <width>[, <fill>])` | Center in a field |
+    | `strlen(<str>)` | Length in characters |
+    | `strcat(<a>, <b>[, ...])` | Concatenate strings |
+    | `mid(<str>, <start>, <len>)` | Substring by position and length |
+    | `left(<str>, <n>)` | First N characters |
+    | `right(<str>, <n>)` | Last N characters |
+    | `index(<str>, <char>, <n>)` | Nth occurrence of character |
+    | `pos(<pattern>, <str>)` | Position of pattern in string |
+    | `lpos(<str>, <char>)` | List positions of character |
+    | `extract(<str>, <first>, <len>[, <d>])` | Extract words by position |
+    | `repeat(<str>, <n>)` | Repeat string N times |
+    | `translate(<str>, <from>, <to>)` | Character-by-character translation |
+    | `decompose(<str>)` | Return a safely decomposed version |
+    | `s(<str>)` | Second-level evaluation (dangerous) |
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+  Use `s()` only on strings you have complete control over. Applying it to user input allows arbitrary code execution.
+</Warning>
+
+---
+
+## Time functions
+
+Time functions format, parse, and convert timestamps. SharpMUSH uses Unix epoch seconds internally.
+
+<AccordionGroup>
+  <Accordion title="time() — current date and time">
+    `time()`
+
+    Returns the current date and time as a human-readable string.
+
+    ```mush
+    think time()
+    ```
+
+    ```text
+    Thu Apr 21 15:42:00 2026
+    ```
+  </Accordion>
+
+  <Accordion title="secs() — current Unix timestamp">
+    `secs()`
+
+    Returns the current time as a Unix timestamp (seconds since the epoch).
+  </Accordion>
+
+  <Accordion title="convsecs() — convert a timestamp to a date string">
+    `convsecs(<seconds>)`
+
+    Converts a Unix timestamp to a human-readable date/time string.
+
+    ```mush
+    think convsecs(0)
+    ```
+
+    ```text
+    Thu Jan  1 00:00:00 1970
+    ```
+  </Accordion>
+
+  <Accordion title="convtime() — convert a date string to a timestamp">
+    `convtime(<string>)`
+
+    Parses a date/time string and returns the corresponding Unix timestamp.
+  </Accordion>
+
+  <Accordion title="Full list of time functions">
+    | Function | Description |
+    |---|---|
+    | `time()` | Current date/time string |
+    | `secs()` | Current Unix timestamp |
+    | `convsecs(<secs>)` | Timestamp to date string |
+    | `convtime(<str>)` | Date string to timestamp |
+    | `timefmt(<format>, <secs>)` | Format a timestamp with a format string |
+    | `etimefmt(<format>, <secs>)` | Format elapsed time |
+    | `etime(<secs>)` | Elapsed time as human-readable string |
+    | `fmttime(<str>)` | Parse a formatted time string |
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Utility functions
+
+Utility functions are a general-purpose catch-all category covering type checking, comparison, branching, and miscellaneous operations.
+
+<AccordionGroup>
+  <Accordion title="isint() — test if a string is an integer">
+    `isint(<string>)`
+
+    Returns 1 if `<string>` is a valid integer, 0 otherwise.
+
+    ```mush
+    think isint(42)
+    ```
+
+    ```text
+    1
+    ```
+
+    ```mush
+    think isint(hello)
+    ```
+
+    ```text
+    0
+    ```
+  </Accordion>
+
+  <Accordion title="comp() — compare two values">
+    `comp(<a>, <b>)`
+
+    Returns `-1` if `<a>` is less than `<b>`, `0` if equal, or `1` if greater, using string comparison. Use `numcomp()` for numeric comparison.
+  </Accordion>
+
+  <Accordion title="switch() / switchall() — conditional branching">
+    `switch(<value>, <case1>, <result1>[, ..., <default>])`
+
+    Compares `<value>` against each `<case>` in turn. Returns the `<result>` for the first matching case, or `<default>` if none match. `switchall()` evaluates all matching cases rather than stopping at the first.
+
+    ```mush
+    think switch(foo, bar, one, foo, two, three)
+    ```
+
+    ```text
+    two
+    ```
+  </Accordion>
+
+  <Accordion title="if() / ifelse() — simple conditionals">
+    `if(<condition>, <true value>[, <false value>])`
+
+    Returns `<true value>` if `<condition>` is boolean-true, otherwise `<false value>` (or empty string if omitted). `ifelse()` is an alias.
+
+    ```mush
+    think if(1, yes, no)
+    ```
+
+    ```text
+    yes
+    ```
+  </Accordion>
+
+  <Accordion title="Full list of utility functions">
+    | Function | Description |
+    |---|---|
+    | `isint(<str>)` | Is the string a valid integer? |
+    | `isnum(<str>)` | Is the string a valid number? |
+    | `isword(<str>)` | Is the string a single word? |
+    | `comp(<a>, <b>)` | String comparison (-1/0/1) |
+    | `numcomp(<a>, <b>)` | Numeric comparison (-1/0/1) |
+    | `switch(<val>, <case>, <res>[, ...])` | Pattern-match branching |
+    | `switchall(<val>, <case>, <res>[, ...])` | All-matching branching |
+    | `if(<cond>, <t>[, <f>])` | Conditional expression |
+    | `ifelse(<cond>, <t>[, <f>])` | Alias for if() |
+    | `default(<obj/attr>, <default>)` | Attribute value or default if not set |
+    | `edefault(<obj/attr>, <default>)` | Attribute value or default if empty |
+    | `udefault(<obj/attr>, <default>[, ...])` | ufun() result or default if error |
+    | `null(<expr>)` | Evaluate and discard result |
+    | `nand(<a>, <b>[, ...])` | Logical NAND |
+    | `nor(<a>, <b>[, ...])` | Logical NOR |
+    | `t(<str>)` | Boolean value of a string |
+    | `type(<obj>)` | Object type string |
+    | `valid(<class>, <value>)` | Validate a value against a class |
+    | `localize(<expr>)` | Evaluate with isolated registers |
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Special substitution variables
+
+SharpMUSH replaces `%`-substitutions with contextual values before evaluating softcode. These are not functions but are closely related to the register system.
+
+<AccordionGroup>
+  <Accordion title="Q-registers: %q0–%q9 and %qa–%qz">
+    The 36 single-character q-registers are the primary softcode variable store. Set them with `setq()` or `setr()`; read them back with `r()` or inline `%qX` substitution.
+
+    ```mush
+    think [setq(0, hello)][setq(a, world)]%q0 %qa
+    ```
+
+    ```text
+    hello world
+    ```
+
+    Multi-character register names use angle-bracket syntax: `%q<LONGNAME>`.
+
+    ```mush
+    think [setq(counter, 10)]%q<counter>
+    ```
+
+    ```text
+    10
+    ```
+  </Accordion>
+
+  <Accordion title="Call-stack arguments: %0–%9">
+    When an attribute is evaluated as a function (via `ufun()`, `u()`, `map()`, etc.), the arguments passed to it arrive as `%0` through `%9`. Up to 30 arguments can be accessed via `v(0)` through `v(29)`.
+
+    ```mush
+    &GREET me=Hello, %0! You are number %1.
+    think ufun(greet, Alice, 1)
+    ```
+
+    ```text
+    Hello, Alice! You are number 1.
+    ```
+  </Accordion>
+
+  <Accordion title="Object and context substitutions">
+    | Substitution | Meaning |
+    |---|---|
+    | `%#` | Dbref of the enacting object (the "executor") |
+    | `%@` | Dbref of the calling object |
+    | `%!` | Dbref of the object the attribute is on |
+    | `%n` | Name of the enacting object |
+    | `%N` | Name, capitalized first letter |
+    | `%l` | Dbref of the enacting object's location |
+    | `%c` | Last command entered |
+    | `%v` | Last @trigger value |
+    | `%+` | Number of arguments passed to the attribute |
+
+    ```mush
+    &ANNOUNCE me=$hi: pemit(%#, Your dbref is %# and your name is %n.)
+    ```
+  </Accordion>
+
+  <Accordion title="Iter and switch context substitutions">
+    | Substitution | Meaning |
+    |---|---|
+    | `##` | Current element in an `iter()` (outermost) |
+    | `#@` | Current position in an `iter()` (outermost) |
+    | `%i0` | Current element in innermost `iter()` |
+    | `%iL` | Current element in outermost `iter()` |
+    | `%s0` | Current match in innermost `switch()` |
+    | `%sL` | Current match in outermost `switch()` |
+
+    <Note>
+      Use `itext()` and `inum()` instead of `##` and `#@` when writing nested `iter()` calls to avoid ambiguity.
+    </Note>
+  </Accordion>
+
+  <Accordion title="v() — access substitutions and attributes by name">
+    `v(<variable>)` accepts the same single-character names as `%`-substitutions (`0`–`9`, `#`, `@`, `!`, `n`, `l`, `c`) and returns their values. It also accepts an attribute name and returns `get(me/<attribute>)` as a convenience.
+
+    Unlike `%N`, `v(n)` and `v(N)` are both equivalent to `%n` — `v()` is case-insensitive for substitution variables.
+
+    ```mush
+    @va me=Some stored value
+    think v(va)
+    ```
+
+    ```text
+    Some stored value
+    ```
+  </Accordion>
+</AccordionGroup>
+
+<Tip>
+  Use `registers()` to get a list of all q-registers currently set in the active context. This is useful for debugging complex softcode that uses many named registers.
+</Tip>

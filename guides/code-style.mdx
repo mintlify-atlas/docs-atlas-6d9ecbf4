@@ -1,0 +1,134 @@
+---
+title: 'Code Style Guide for SharpMUSH Softcode'
+description: 'Best practices for structuring SharpMUSH Softcode: command vs function responsibility, attribute trees, and composing reusable logic.'
+---
+
+Writing Softcode that is easy to read, maintain, and extend requires a consistent approach to how you divide responsibility between functions and commands, how you organize attributes, and how you compose larger pieces of logic from smaller ones. This guide covers the conventions that keep SharpMUSH codebases manageable as they grow.
+
+## Function and command responsibility
+
+The single most important decision you make when writing Softcode is whether a piece of logic belongs in a **function** or a **command**. Getting this right keeps your code predictable and prevents subtle bugs caused by unintended side effects.
+
+<CardGroup cols={2}>
+  <Card title="Commands" icon="terminal">
+    Use commands for **interaction**, **creation**, and **updates**. If your code is changing something — creating an object, setting an attribute, emitting to a room — it belongs in a command.
+  </Card>
+  <Card title="Functions" icon="function-square">
+    Use functions for **reads**, **data mapping**, and **string manipulation**. If your code is computing a value or transforming data without changing any state, it belongs in a function.
+  </Card>
+</CardGroup>
+
+<Warning>
+Functions in SharpMUSH can produce side effects, but you should avoid relying on them. Code that produces side effects inside a function is harder to reason about and harder to test. Keep functions pure wherever possible.
+</Warning>
+
+### Responsibility exceptions
+
+There are function equivalents of most commands. These exist specifically to make certain behaviors available in contexts where only a function can be evaluated — for example, **locks** and special attributes such as `@oenter`, which evaluate a function expression rather than running a command list.
+
+<Note>
+When you need command-like behavior inside a lock or a special attribute, reach for the function equivalent rather than trying to embed a command. This is the sanctioned exception to the rule of keeping functions side-effect-free.
+</Note>
+
+## Attribute trees
+
+SharpMUSH supports **attribute trees** — a hierarchy of attributes where leaf attributes inherit flags and permissions from their parent (branch) attributes.
+
+<Steps>
+  <Step title="Name attributes hierarchically">
+    Use a backtick (`` ` ``) to separate levels of a hierarchy. For example, a WHO command and its helpers might be organized as:
+
+    ```mush
+    cmd`who
+    fun`who
+    fun`who`line
+    fun`header
+    fun`footer
+    ```
+
+    Here `fun` is the branch. All attributes under `fun` inherit its flags automatically.
+  </Step>
+  <Step title="Set flags on the branch">
+    Set any required flags — such as `INHERIT` or visibility flags — on the top-level branch attribute. The leaves pick those flags up without you having to set them individually.
+  </Step>
+  <Step title="Keep leaves focused">
+    Each leaf attribute should do one thing. Attribute trees are most useful when each node in the tree has a clear, narrow responsibility, making the overall structure easy to navigate.
+  </Step>
+</Steps>
+
+<Tip>
+Naming conventions like `cmd\``, `fun\``, and `dat\`` as prefixes for commands, functions, and data attributes respectively make the purpose of each attribute immediately obvious at a glance.
+</Tip>
+
+## Function composition
+
+Functions stored in attributes can call one another using `u()` and `ulocal()`. This is the primary mechanism for breaking complex function logic into smaller, reusable pieces.
+
+<Tabs>
+  <Tab title="u()">
+    `u(<object>/<attribute>, <arg1>, <arg2>, ...)` evaluates the named attribute as a function. The caller's `%#` (enactor) passes through to the called attribute, making `u()` suitable for most composition scenarios.
+
+    ```mush
+    &fun`full`name MyObject=fullname(%0)
+    &fun`display MyObject=u(fun`full`name,%0): [u(fun`status,%0)]
+    ```
+
+    Here `fun\`display` composes two smaller functions — `fun\`full\`name` and `fun\`status` — rather than duplicating their logic inline.
+  </Tab>
+  <Tab title="ulocal()">
+    `ulocal(<object>/<attribute>, <arg1>, <arg2>, ...)` works like `u()` but creates a **local scope** for registers and variables. Changes to `%q`-registers inside the called attribute do not bleed back into the caller.
+
+    Use `ulocal()` when the called attribute needs to use registers internally without risk of clobbering the caller's register state.
+
+    ```mush
+    &fun`safe`transform MyObject=ulocal(fun`inner`work,%0,%1)
+    ```
+  </Tab>
+</Tabs>
+
+<Info>
+Both `u()` and `ulocal()` accept an object reference before the attribute name (e.g., `u(#123/fun\`helper,arg)`). Omitting the object reference defaults to the object the attribute lives on.
+</Info>
+
+The key principle is to **keep individual attributes small**. If an attribute is growing long and doing several distinct things, split it. Use `u()` or `ulocal()` to call the pieces from a coordinator attribute.
+
+## Command composition
+
+The same principle of composition applies to commands. Rather than writing monolithic command attributes, break logic into smaller attributes and call them from a parent command using `@trigger` and `@include`.
+
+<Tabs>
+  <Tab title="@trigger">
+    `@trigger <object>/<attribute> = <arg1>, <arg2>, ...` causes the named attribute's command list to execute, passing the given arguments as `%0`, `%1`, etc.
+
+    ```mush
+    &cmd`setup MyObject=$+setup:
+      @trigger me/sub`create=%#;
+      @trigger me/sub`configure=%#
+    
+    &sub`create MyObject=
+      @create Test Object;
+      @set Test Object=INHERIT
+    
+    &sub`configure MyObject=
+      @set %0=SAFE
+    ```
+
+    The main command delegates its sub-tasks cleanly to dedicated attributes.
+  </Tab>
+  <Tab title="@include">
+    `@include <object>/<attribute>` inlines the command list from the named attribute at the point of the call, sharing the current argument context (`%0`, `%1`, etc.) without creating a new invocation context.
+
+    ```mush
+    &cmd`report MyObject=$+report:
+      @include me/sub`header;
+      @include me/sub`body;
+      @include me/sub`footer
+    ```
+
+    Use `@include` when you want the included code to share the same `%0`–`%9` argument registers as the calling attribute.
+  </Tab>
+</Tabs>
+
+<Note>
+The same guiding principle applies to both function and command composition: **keep individual attributes or logic units small**. Use `u()`/`ulocal()` for functions and `@trigger`/`@include` for commands to wire them together into larger behaviors.
+</Note>
